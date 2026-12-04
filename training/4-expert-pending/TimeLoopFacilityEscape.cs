@@ -161,7 +161,7 @@ class Facility : IGame<GhostState> {
                 if (idI == idJ) {
                     continue;
                 }
-                var path = Pathfinding.Shortest(nodeI.Point, nodeJ.Point, current => Screen.Directions4
+                var path = Pathfinding<Point>.Shortest(nodeI.Point, nodeJ.Point, current => Screen.Directions4
                         .Select(it => current + it)
                         .Where(it => it == nodeJ.Point || grid[it] != Cell.WALL && !Cell.IsDoor(grid[it])));
                 if (path == null) {
@@ -333,7 +333,7 @@ class Facility : IGame<GhostState> {
     GhostState? FindTarget(GhostState state, int index, int depth) {
         char target = state.Targets[index];
         Debug.Log($"searching {target} (depth {depth})", depth);
-        var loop = Pathfinding.Shortest(start, it => grid[it] == target, it => Next(it, state));
+        var loop = Pathfinding<Point>.Shortest(start, it => grid[it] == target, it => Next(it, state));
         if (loop == null) {
             return null;
         }
@@ -352,7 +352,7 @@ class Facility : IGame<GhostState> {
         }
         var source = state.Loops.Last().Last();
         char target = state.Targets[index];
-        var loop = Pathfinding.Shortest(source, it => grid[it] == target, it => Next(it, state))!;
+        var loop = Pathfinding<Point>.Shortest(source, it => grid[it] == target, it => Next(it, state))!;
         if (loop.Any(it => grid[it] == Cell.ToDoor(grid[source]))) {
             return null;
         }
@@ -396,7 +396,7 @@ class Facility : IGame<GhostState> {
             return paths;
         }
         Debug.Log($"can't find {target}, paths that lead there (depth {depth}):", depth + 1);
-        var pathsToTarget = Pathfinding.All(graph[Cell.START], graph[target], it => {
+        var pathsToTarget = Pathfinding<Node>.All(graph[Cell.START], graph[target], it => {
                     return it.Connections
                             .Select(id => graph[id])
                             .Where(node =>
@@ -422,7 +422,7 @@ class Facility : IGame<GhostState> {
             Func<Point, IEnumerable<Point>> next = it => Next(it, state);
             // #21 validator barely passes, choose both shortest paths instead?
             var nextShortest = allPaths.Where(it => it.Count == length + 1)
-                    .OrderBy(it => Pathfinding.Shortest(it[^2].Point, it[^1].Point, next)!.Count);
+                    .OrderBy(it => Pathfinding<Point>.Shortest(it[^2].Point, it[^1].Point, next)!.Count);
             foreach (var list in nextShortest) {
                 pathsToTarget.Add(list);
                 break;
@@ -487,15 +487,14 @@ static class Screen {
     };
 }
 
-static class Pathfinding {
+static class Pathfinding<T> where T : IEquatable<T> {
     /// BFS to end
-    public static List<T>? Shortest<T>(T start, T end, Func<T, IEnumerable<T>> getNext) where T : IEquatable<T> {
+    public static List<T>? Shortest(T start, T end, Func<T, IEnumerable<T>> getNext) {
         return Shortest(start, it => it.Equals(end), getNext);
     }
 
     /// BFS to endPredicate
-    public static List<T>? Shortest<T>(T start, Predicate<T> endPredicate, Func<T, IEnumerable<T>> getNext)
-            where T : IEquatable<T> {
+    public static List<T>? Shortest(T start, Predicate<T> endPredicate, Func<T, IEnumerable<T>> getNext) {
         Dictionary<T, T> parents = [];
         Queue<T> queue = [];
         HashSet<T> visited = [];
@@ -516,7 +515,7 @@ static class Pathfinding {
         return null;
     }
 
-    static List<T> Reconstruct<T>(Dictionary<T, T> parents, T start, T end) where T : IEquatable<T> {
+    static List<T> Reconstruct(Dictionary<T, T> parents, T start, T end) {
         var path = new List<T>();
         var current = end;
         while (!current.Equals(start)) {
@@ -529,13 +528,12 @@ static class Pathfinding {
     }
 
     /// DFS/Backtracking
-    public static IEnumerable<List<T>> All<T>(T start, T end, Func<T, IEnumerable<T>> getNext)
-            where T : IEquatable<T> {
+    public static IEnumerable<List<T>> All(T start, T end, Func<T, IEnumerable<T>> getNext) {
         return All(start, end, getNext, [start], [start]);
     }
 
-    static IEnumerable<List<T>> All<T>(T current, T end,
-            Func<T, IEnumerable<T>> getNext, List<T> path, HashSet<T> visited) where T : IEquatable<T> {
+    static IEnumerable<List<T>> All(T current, T end,
+            Func<T, IEnumerable<T>> getNext, List<T> path, HashSet<T> visited) {
         if (current.Equals(end)) {
             yield return [.. path];
             yield break;
