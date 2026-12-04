@@ -8,11 +8,12 @@ using System.Text;
 
 Test.StepEnabled = false;
 #if DEBUG
-// Debug.Enabled = true;
+Debug.Enabled = true;
 Debug.Group = 1;
 Assert.Throw = true;
-// Test.From = "09 Tumbler";
-Test.Until = "35 The Labyrinth Sprint";
+Test.From = "21 The Useless Door";
+Test.Until = "22 Validator 11";
+// Test.Until = "35 The Labyrinth Sprint";
 Test.Run(expected => {
 #endif
     // Navigate through a facility to reach the extraction point by coordinating robot actions across multiple time loops
