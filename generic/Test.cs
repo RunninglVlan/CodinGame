@@ -2,10 +2,12 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Text;
 
 static class Test {
-    const string CASE_FILE = "../Test.Cases.txt";
-    const string LOG_FILE = "../Test.Log.txt";
+    const string CASE_FILE = "../Test.cases";
+    const string LOG_FILE = "../Test.log";
+    const int TAB_LENGTH = 2;
 
     public static bool StepEnabled { get; set; } = true;
     public static string? From { get; set; }
@@ -13,6 +15,7 @@ static class Test {
     public static bool LogEnabled { get; set; } = true;
 
     public static void Run(Action<Func<string>> action) {
+        Console.OutputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
         File.WriteAllText(LOG_FILE, null);
         string cases = ReadCases();
         Console.SetIn(new StringReader(cases));
@@ -25,7 +28,7 @@ static class Test {
             try {
                 action(expected);
             } catch (Exception e) {
-                Console.WriteLine(e);
+                LogInternal(e, console: true, ConsoleColor.Red);
                 break;
             }
             finally {
@@ -74,11 +77,12 @@ static class Test {
         Console.ReadKey();
     }
 
-    public static void Log(object? line = null, bool console = false, ConsoleColor? color = null) {
+    public static void Log(object? line = null, int tab = 0, bool console = true, ConsoleColor? color = null) {
         if (!LogEnabled) {
             return;
         }
-        LogInternal(line, console, color);
+        var padding = new string(' ', tab * TAB_LENGTH);
+        LogInternal($"{padding}{line}", console, color ?? ConsoleColor.Red);
     }
 
     static void LogInternal(object? line = null, bool console = false, ConsoleColor? color = null) {
@@ -98,7 +102,7 @@ static class Assert {
     public static bool Throw { get; set; } = true;
 
     public static void ActualEqualsExpected(object actual, object expected) {
-        bool equals = Equals(actual.ToString(), expected);
+        bool equals = Equals(actual.ToString(), expected.ToString());
         Console.WriteLine(equals ? $"✅ {actual}" : $"❌ found {actual}, but expected {expected}");
         if (!equals && Throw) {
             throw new Exception();
