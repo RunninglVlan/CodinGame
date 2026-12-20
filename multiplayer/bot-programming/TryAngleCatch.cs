@@ -9,7 +9,7 @@ using System.Linq;
 // todo: maximize captured triangles
 // todo: use state search, move units to neighbors, choose best state based on triangle capture, unit spawns, points?
 // Visual
-// https://www.codingame.com/contests/fall-challenge-2026
+// https://www.codingame.com/multiplayer/bot-programming/tryangle-catch
 var game = new Game();
 game.Init();
 while (true) {
