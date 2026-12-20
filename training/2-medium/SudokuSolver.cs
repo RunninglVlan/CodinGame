@@ -20,7 +20,7 @@ class Sudoku {
         for (var y = 0; y < MAX; y++) {
             string line = Console.ReadLine()!;
             for (var x = 0; x < MAX; x++) {
-                cells[x, y] = int.Parse(line[x].ToString());
+                cells[x, y] = int.Parse(line[x..(x + 1)]);
             }
         }
     }
