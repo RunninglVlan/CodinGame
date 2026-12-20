@@ -3,6 +3,11 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 
+// todo: spawn on the house without units
+// todo: keep track of moved units
+// todo: use spawn when occupying triangle
+// todo: maximize captured triangles
+// todo: use state search, move units to neighbors, choose best state based on triangle capture, unit spawns, points?
 // Visual
 // https://www.codingame.com/contests/fall-challenge-2026
 var game = new Game();
