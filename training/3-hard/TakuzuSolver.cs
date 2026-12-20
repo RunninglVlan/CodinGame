@@ -9,15 +9,15 @@ takuzu.Read();
 takuzu.Solve();
 Console.WriteLine(takuzu);
 
-class Takuzu(int side) {
+class Takuzu(int size) {
     const string EMPTY = ".";
 
-    readonly int?[,] cells = new int?[side, side];
+    readonly int?[,] cells = new int?[size, size];
 
     public void Read() {
-        for (var y = 0; y < side; y++) {
+        for (var y = 0; y < size; y++) {
             string line = Console.ReadLine()!;
-            for (var x = 0; x < side; x++) {
+            for (var x = 0; x < size; x++) {
                 string cell = line[x..(x + 1)];
                 cells[x, y] = cell != EMPTY ? int.Parse(cell) : null;
             }
@@ -31,10 +31,10 @@ class Takuzu(int side) {
         return;
 
         bool TrySolve(int x = 0, int y = 0) {
-            if (x >= side) {
+            if (x >= size) {
                 x = 0;
                 y++;
-                if (y >= side) {
+                if (y >= size) {
                     return true;
                 }
             }
@@ -43,7 +43,7 @@ class Takuzu(int side) {
             }
             for (var number = 0; number <= 1; number++) {
                 cells[x, y] = number;
-                if (IsValid(x, y) && TrySolve(x + 1, y)) {
+                if (IsLineValid(testX: x) && IsLineValid(testY: y) && TrySolve(x + 1, y)) {
                     return true;
                 }
                 // revert
@@ -53,16 +53,12 @@ class Takuzu(int side) {
         }
     }
 
-    bool IsValid(int testX, int testY) {
-        return IsLineValid(testX: testX) && IsLineValid(testY: testY);
-    }
-
     [SuppressMessage("ReSharper", "ConvertIfStatementToSwitchStatement")]
     [SuppressMessage("ReSharper", "ConvertIfStatementToReturnStatement")]
     bool IsLineValid(int? testX = null, int? testY = null) {
         (int? previous2, int? previous1) adjacent = (-1, -1);
         int empty = 0, zeros = 0, ones = 0;
-        for (var i = 0; i < side; i++) {
+        for (var i = 0; i < size; i++) {
             int? cell = cells[testX ?? i, testY ?? i];
             if (cell == null) {
                 empty++;
@@ -76,58 +72,48 @@ class Takuzu(int side) {
             }
             adjacent = (adjacent.previous1, cell);
         }
-        if (empty > 0 && (zeros > side / 2 || ones > side / 2)) {
+        if (empty > 0 && (zeros > size / 2 || ones > size / 2)) {
             return false;
         }
-        if (empty == 0 && (zeros != ones || !IsUniqueLine(testX, testY))) {
+        if (empty == 0 && (zeros != ones || HasIdenticalLine(testX, testY))) {
             return false;
         }
         return true;
     }
 
-    bool IsUniqueLine(int? testX = null, int? testY = null) {
-        if (testX != null) {
-            for (var x = 0; x < side; x++) {
-                if (x == testX) {
-                    continue;
+    bool HasIdenticalLine(int? testX = null, int? testY = null) {
+        for (var i = 0; i < size; i++) {
+            if (i == testX || i == testY) {
+                continue;
+            }
+            var same = 0;
+            for (var j = 0; j < size; j++) {
+                int? cell = null, testCell = null;
+                if (testX != null) {
+                    cell = cells[i, j];
+                    testCell = cells[testX.Value, j];
+                } else if (testY != null) {
+                    cell = cells[j, i];
+                    testCell = cells[j, testY.Value];
                 }
-                var same = 0;
-                for (var y = 0; y < side; y++) {
-                    if (cells[x, y] == cells[testX.Value, y]) {
-                        same++;
-                    }
-                }
-                if (same == side) {
-                    return false;
+                if (cell == testCell) {
+                    same++;
                 }
             }
-        }
-        if (testY != null) {
-            for (var y = 0; y < side; y++) {
-                if (y == testY) {
-                    continue;
-                }
-                var same = 0;
-                for (var x = 0; x < side; x++) {
-                    if (cells[x, y] == cells[x, testY.Value]) {
-                        same++;
-                    }
-                }
-                if (same == side) {
-                    return false;
-                }
+            if (same == size) {
+                return true;
             }
         }
-        return true;
+        return false;
     }
 
     public override string ToString() {
         var text = new StringBuilder();
-        for (var y = 0; y < side; y++) {
-            for (var x = 0; x < side; x++) {
+        for (var y = 0; y < size; y++) {
+            for (var x = 0; x < size; x++) {
                 text.Append(cells[x, y]);
             }
-            if (y != side - 1) {
+            if (y != size - 1) {
                 text.AppendLine();
             }
         }
