@@ -41,8 +41,8 @@ class Takuzu(int side) {
             if (cells[x, y] != null) {
                 return TrySolve(x + 1, y);
             }
-            for (var symbol = 0; symbol <= 1; symbol++) {
-                cells[x, y] = symbol;
+            for (var number = 0; number <= 1; number++) {
+                cells[x, y] = number;
                 if (IsValid(x, y) && TrySolve(x + 1, y)) {
                     return true;
                 }
@@ -62,8 +62,8 @@ class Takuzu(int side) {
         return true;
     }
 
-    [SuppressMessage("ReSharper", "ConvertIfStatementToReturnStatement")]
     [SuppressMessage("ReSharper", "ConvertIfStatementToSwitchStatement")]
+    [SuppressMessage("ReSharper", "ConvertIfStatementToReturnStatement")]
     bool IsLineValid(int? testX = null, int? testY = null) {
         (int? previous2, int? previous1) adjacent = (-1, -1);
         int empty = 0, zeros = 0, ones = 0;
