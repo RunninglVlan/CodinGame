@@ -55,28 +55,20 @@ class Takuzu(int side) {
 
     // todo: no more than two of either number adjacent to each other
     // todo: no identical rows and no identical columns
-    [SuppressMessage("ReSharper", "ConvertIfStatementToSwitchStatement")]
+    [SuppressMessage("ReSharper", "ConvertIfStatementToReturnStatement")]
     bool IsValid(int testX, int testY) {
-        int empty, zeros, ones;
-        // check column
-        empty = zeros = ones = 0;
-        for (var y = 0; y < side; y++) {
-            int? cell = cells[testX, y];
-            if (cell == null) {
-                empty++;
-            } else if (cell == 0) {
-                zeros++;
-            } else if (cell == 1) {
-                ones++;
-            }
-        }
-        if (empty > 0 && (zeros > side / 2 || ones > side / 2) || empty == 0 && zeros != ones) {
+        if (!IsLineValid(testX: testX) || !IsLineValid(testY: testY)) {
             return false;
         }
-        // check row
-        empty = zeros = ones = 0;
-        for (var x = 0; x < side; x++) {
-            int? cell = cells[x, testY];
+        return true;
+    }
+
+    [SuppressMessage("ReSharper", "ConvertIfStatementToReturnStatement")]
+    [SuppressMessage("ReSharper", "ConvertIfStatementToSwitchStatement")]
+    bool IsLineValid(int? testX = null, int? testY = null) {
+        int empty = 0, zeros = 0, ones = 0;
+        for (var i = 0; i < side; i++) {
+            int? cell = cells[testX ?? i, testY ?? i];
             if (cell == null) {
                 empty++;
             } else if (cell == 0) {
