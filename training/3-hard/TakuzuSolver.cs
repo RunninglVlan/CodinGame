@@ -53,13 +53,8 @@ class Takuzu(int side) {
         }
     }
 
-    // todo: no identical rows and no identical columns
-    [SuppressMessage("ReSharper", "ConvertIfStatementToReturnStatement")]
     bool IsValid(int testX, int testY) {
-        if (!IsLineValid(testX: testX) || !IsLineValid(testY: testY)) {
-            return false;
-        }
-        return true;
+        return IsLineValid(testX: testX) && IsLineValid(testY: testY);
     }
 
     [SuppressMessage("ReSharper", "ConvertIfStatementToSwitchStatement")]
@@ -81,8 +76,47 @@ class Takuzu(int side) {
             }
             adjacent = (adjacent.previous1, cell);
         }
-        if (empty > 0 && (zeros > side / 2 || ones > side / 2) || empty == 0 && zeros != ones) {
+        if (empty > 0 && (zeros > side / 2 || ones > side / 2)) {
             return false;
+        }
+        if (empty == 0 && (zeros != ones || !IsUniqueLine(testX, testY))) {
+            return false;
+        }
+        return true;
+    }
+
+    bool IsUniqueLine(int? testX = null, int? testY = null) {
+        if (testX != null) {
+            for (var x = 0; x < side; x++) {
+                if (x == testX) {
+                    continue;
+                }
+                var same = 0;
+                for (var y = 0; y < side; y++) {
+                    if (cells[x, y] == cells[testX.Value, y]) {
+                        same++;
+                    }
+                }
+                if (same == side) {
+                    return false;
+                }
+            }
+        }
+        if (testY != null) {
+            for (var y = 0; y < side; y++) {
+                if (y == testY) {
+                    continue;
+                }
+                var same = 0;
+                for (var x = 0; x < side; x++) {
+                    if (cells[x, y] == cells[x, testY.Value]) {
+                        same++;
+                    }
+                }
+                if (same == side) {
+                    return false;
+                }
+            }
         }
         return true;
     }
