@@ -59,4 +59,11 @@ static class Mathf {
         int gcd = GreatestCommonDivisor(a, b);
         return Math.Abs(a) / gcd * Math.Abs(b);
     }
+
+    public static int Factorial(int i) {
+        if (i == 1) {
+            return 1;
+        }
+        return i * Factorial(i - 1);
+    }
 }
