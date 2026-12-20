@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Linq;
 
-// https://www.codingame.com/contribute/view/15719447898a8b794f809022fb88be55c75ff3
+// https://www.codingame.com/training/easy/ant-on-a-cube
 string tour = Console.ReadLine()!;
 int[] corners = [.. tour.Select(it => (int)char.GetNumericValue(it))];
 var path = 0d;
