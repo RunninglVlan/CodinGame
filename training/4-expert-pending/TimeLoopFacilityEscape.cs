@@ -6,13 +6,14 @@ using System.IO;
 using System.Linq;
 using System.Text;
 
-// Test.StepEnabled = false;
 #if DEBUG
-Debug.Enabled = true;
+Test.LogEnabled = false;
+Test.StepEnabled = false;
+// Debug.Enabled = true;
 Debug.Group = 1;
 Assert.Throw = true;
-Test.From = "25 Starburst";
-Test.Until = "26 Validator 13";
+// Test.From = "13 Crossfire";
+// Test.Until = "26 Validator 13";
 // Test.Until = "35 The Labyrinth Sprint";
 Test.Run(expected => {
 #endif
@@ -128,7 +129,7 @@ class Facility : IGame<GhostState> {
     readonly Dictionary<char, List<List<Node>>> pathsToTargets = [];
 
     public Facility(int width, int height, int maxLoops) {
-        stateSearch = new(this, maxLoops * 2);
+        stateSearch = new(this, maxLoops * 2 + 1);
         this.width = width;
         this.height = height;
         this.maxLoops = maxLoops;
@@ -294,8 +295,7 @@ class Facility : IGame<GhostState> {
             yield break;
         }
         var foundTarget = false;
-        int startIndex = current.Targets.Count == 1 ? 0 : 1;
-        for (int i = current.Targets.Count - 1; i >= startIndex; i--) {
+        for (int i = current.Targets.Count - 1; i >= 0; i--) {
             var found = FindTarget(current, i, depth);
             if (found == null) {
                 continue;
@@ -374,8 +374,27 @@ class Facility : IGame<GhostState> {
         if (!AddLoop(copy, loop)) {
             return null;
         }
+        if (copy.Loops.Count > 1) {
+            RemoveOutdatedPadding(copy);
+        }
         copy.RemoveTarget(index);
         return copy;
+    }
+
+    void RemoveOutdatedPadding(GhostState state) {
+        var lastLoop = state.Loops.Last();
+        while (true) {
+            var first = lastLoop[1];
+            if (first != start) {
+                return;
+            }
+            if (state.Loops.Any(it => it[1] != start)) {
+                return;
+            }
+            foreach (var loop in state.Loops) {
+                loop.RemoveAt(1);
+            }
+        }
     }
 
     static IEnumerable<List<T>> Permutations<T>(List<T> items) {
@@ -585,7 +604,7 @@ class StateSearch<T>(IGame<T> game, int depthMax) where T : IState<T>, IEquatabl
             }
             Debug.Log($"next: {next.Steps} ({next.Info}) (depth {depth})", depth, group: 1);
             Debug.Log(next);
-            Test.Step();
+            // Test.Step();
             var nextBest = FindBest(next, depth + 1);
             if (nextBest == null) {
                 continue;
