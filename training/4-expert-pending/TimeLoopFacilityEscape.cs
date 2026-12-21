@@ -8,11 +8,11 @@ using System.Text;
 
 Test.StepEnabled = false;
 #if DEBUG
-Debug.Enabled = true;
+// Debug.Enabled = true;
 Debug.Group = 1;
 Assert.Throw = true;
-Test.From = "21 The Useless Door";
-Test.Until = "22 Validator 11";
+// Test.From = "21 The Useless Door";
+// Test.Until = "22 Validator 11";
 // Test.Until = "35 The Labyrinth Sprint";
 Test.Run(expected => {
 #endif
