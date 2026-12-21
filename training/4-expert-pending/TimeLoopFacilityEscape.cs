@@ -8,11 +8,14 @@ using System.Text;
 
 Test.StepEnabled = false;
 #if DEBUG
-Debug.Enabled = true;
+// Debug.Enabled = true;
 Debug.Group = 1;
 Assert.Throw = true;
-Test.From = "21 The Useless Door";
-Test.Until = "22 Validator 11";
+// Test.From = "31 Another Brick In The Wall";
+Test.Until = "31 Another Brick In The Wall";
+// Test.Until = "32 Validator 16";
+// Test.From = "32 Validator 16";
+// Test.Until = "33 Symphony No 5";
 // Test.Until = "35 The Labyrinth Sprint";
 Test.Run(expected => {
 #endif
@@ -24,7 +27,6 @@ Test.Run(expected => {
     int maxLoops = Math.Clamp(int.Parse(inputs[2]), 1, 5);
     var facility = new Facility(width, height, maxLoops);
     facility.ReadGrid();
-    facility.BuildConnections();
     var actions = facility.ReachExit();
 #if DEBUG
     Assert.ActualEqualsExpected(actions, expected());
@@ -123,9 +125,7 @@ class Facility : IGame<GhostState> {
     readonly int width, height;
     readonly int maxLoops;
     readonly Dictionary<Point, char> walkableGrid = [];
-    readonly Dictionary<char, Node> graph = [];
     Point start, exit;
-    readonly Dictionary<char, List<List<Node>>> pathsToTargets = [];
 
     public Facility(int width, int height, int maxLoops) {
         stateSearch = new(this, maxLoops * 2);
@@ -150,30 +150,6 @@ class Facility : IGame<GhostState> {
                 } else if (cell == Cell.EXIT) {
                     exit = point;
                 }
-            }
-        }
-    }
-
-    public void BuildConnections() {
-        foreach ((var point, char cell) in walkableGrid) {
-            if (cell is not Cell.FLOOR) {
-                graph.Add(cell, new Node(cell, point));
-            }
-        }
-        foreach ((char idI, var nodeI) in graph) {
-            foreach ((char idJ, var nodeJ) in graph) {
-                if (idI == idJ) {
-                    continue;
-                }
-                var path = Pathfinding<Point>.Shortest(nodeI.Point, nodeJ.Point, current => Screen.Directions4
-                        .Select(it => current + it)
-                        .Where(it => it == nodeJ.Point
-                                || walkableGrid.TryGetValue(it, out char cell) && !Cell.IsDoor(cell)));
-                if (path == null) {
-                    continue;
-                }
-                nodeI.Connections.Add(nodeJ.Id);
-                nodeJ.Connections.Add(nodeI.Id);
             }
         }
     }
@@ -321,28 +297,112 @@ class Facility : IGame<GhostState> {
             yield break;
         }
         char unreachableTarget = current.Targets.Last();
-        foreach (var path in PathsTo(unreachableTarget, current, depth)) {
-            var doors = path.Skip(1).SkipLast(1)
-                    .Select(it => it.Id)
-                    .Where(it => !unlockedDoors.Contains(it))
-                    .Where(it => !current.Targets.Contains(Cell.ToSwitch(it)))
-                    .ToList();
-            foreach (var doorOrders in Permutations(doors)) {
-                var pathState = current.Copy();
-                foreach (char door in doorOrders) {
-                    lockedDoors.Remove(door);
-                    pathState.AddTarget(Cell.ToSwitch(door));
+        var target = walkableGrid.First(it => it.Value == unreachableTarget).Key;
+        // Console.Clear();
+        // Pathfinding<Point>.log = it => {
+        //     Console.ForegroundColor = ConsoleColor.Red;
+        //     Console.SetCursorPosition(it.X, it.Y);
+        //     Console.Write('1');
+        //     Test.Step();
+        // };
+
+        HashSet<char> foundTargets = [];
+        for (var _ = 0; _ < lockedDoors.Count; _++) {
+            var shortest = Pathfinding<Point>.Shortest(start, target, NextCell).FirstOrDefault();
+            if (shortest == null) {
+                continue;
+            }
+            foreach (char cell in shortest.Select(it => walkableGrid[it])) {
+                if (!Cell.IsDoor(cell)
+                        || unlockedDoors.Contains(cell)
+                        || current.Targets.Contains(Cell.ToSwitch(cell))) {
+                    continue;
                 }
+                if (!lockedDoors.Remove(cell)) {
+                    continue;
+                }
+                foundTargets.Add(cell);
+                var pathState = current.Copy();
+                pathState.AddTarget(Cell.ToSwitch(cell));
                 pathState.Info = $"path to {unreachableTarget}";
                 yield return pathState;
+                if (lockedDoors.Count < 0) {
+                    yield break;
+                }
             }
         }
+
+        IEnumerable<Point> NextCell(Point point) {
+            foreach (var direction in Screen.Directions4) {
+                var nextPoint = point + direction;
+                if (!walkableGrid.TryGetValue(nextPoint, out char nextCell) || foundTargets.Contains(nextCell)) {
+                    continue;
+                }
+                yield return nextPoint;
+            }
+        }
+        
+        if (false) {
+            var paths = Pathfinding<Point>.Shortest(start, target, lol => Screen.Directions4
+                    .Select(it => lol + it)
+                    .Where(walkableGrid.ContainsKey));
+
+            // so i find many paths to target
+            // maybe i need to map these paths to only doors
+            // then take 2?
+            // var max = 2;
+            // var all = Pathfinding<Point>.All(start, target, lol => Screen.Directions4
+            //         .Select(it => lol + it)
+            //         .Where(walkableGrid.ContainsKey));
+            foreach (var path in paths) {
+                foreach (char cell in path.Select(it => walkableGrid[it])) {
+                    // so i take locked doors on the way to target
+                    // and check that their switches are not yet in targets
+                    if (!Cell.IsDoor(cell)
+                            || unlockedDoors.Contains(cell)
+                            || current.Targets.Contains(Cell.ToSwitch(cell))) {
+                        continue;
+                    }
+                    if (!lockedDoors.Remove(cell)) {
+                        continue;
+                    }
+                    var pathState = current.Copy();
+                    // Test.Log((string.Join(", ", lockedDoors), cell));
+                    // lockedDoors.Remove(cell);
+                    // Test.Log(string.Join(", ", lockedDoors), 1);
+                    // Test.Step();
+                    pathState.AddTarget(Cell.ToSwitch(cell));
+                    pathState.Info = $"path to {unreachableTarget}";
+                    yield return pathState;
+                    if (lockedDoors.Count < 0) {
+                        yield break;
+                    }
+                }
+            }
+        }
+
+        // foreach (var path in PathsTo(unreachableTarget, current, depth)) {
+        //     var doors = path.Skip(1).SkipLast(1)
+        //             .Select(it => it.Id)
+        //             .Where(it => !unlockedDoors.Contains(it))
+        //             .Where(it => !current.Targets.Contains(Cell.ToSwitch(it)))
+        //             .ToList();
+        //     foreach (var doorOrders in Permutations(doors)) {
+        //         var pathState = current.Copy();
+        //         foreach (char door in doorOrders) {
+        //             lockedDoors.Remove(door);
+        //             pathState.AddTarget(Cell.ToSwitch(door));
+        //         }
+        //         pathState.Info = $"path to {unreachableTarget}";
+        //         yield return pathState;
+        //     }
+        // }
     }
 
     GhostState? FindTarget(GhostState state, int index, int depth) {
         char target = state.Targets[index];
         Debug.Log($"searching {target} (depth {depth})", depth);
-        var loop = Pathfinding<Point>.Shortest(start, it => walkableGrid[it] == target, it => Next(it, state));
+        var loop = Pathfinding<Point>.Shortest(start, it => walkableGrid[it] == target, it => Next(it, state)).FirstOrDefault();
         if (loop == null) {
             return null;
         }
@@ -361,7 +421,7 @@ class Facility : IGame<GhostState> {
         }
         var source = state.Loops.Last().Last();
         char target = state.Targets[index];
-        var loop = Pathfinding<Point>.Shortest(source, it => walkableGrid[it] == target, it => Next(it, state))!;
+        var loop = Pathfinding<Point>.Shortest(source, it => walkableGrid[it] == target, it => Next(it, state)).First();
         if (loop.Any(it => walkableGrid[it] == Cell.ToDoor(walkableGrid[source]))) {
             return null;
         }
@@ -400,50 +460,6 @@ class Facility : IGame<GhostState> {
         return [.. unlockedDoors];
     }
 
-    List<List<Node>> PathsTo(char target, GhostState state, int depth) {
-        if (pathsToTargets.TryGetValue(target, out var paths)) {
-            return paths;
-        }
-        Debug.Log($"can't find {target}, paths that lead there (depth {depth}):", depth + 1);
-        var pathsToTarget = Pathfinding<Node>.All(graph[Cell.START], graph[target], it => {
-                    return it.Connections
-                            .Select(id => graph[id])
-                            .Where(node =>
-                                    Cell.IsDoor(node.Id) && node.Id != Cell.ToDoor(target) || node == graph[target]);
-                })
-                .ToList();
-        long t = Perf.Start();
-        // todo: sets can be created once
-        List<List<Node>> allPaths = [.. pathsToTarget.OrderBy(it => it.Count)];
-        pathsToTarget = [.. allPaths];
-        for (var i = 0; i < pathsToTarget.Count; i++) {
-            var shorter = pathsToTarget[i].ToHashSet();
-            for (int j = pathsToTarget.Count - 1; j > i; j--) {
-                if (pathsToTarget[j].ToHashSet().IsSupersetOf(shorter)) {
-                    pathsToTarget.RemoveAt(j);
-                }
-            }
-        }
-        // add one more path that makes #21 and #31 pass
-        // todo: refactor
-        if (pathsToTarget.Count > 0) {
-            int length = pathsToTarget.First().Count;
-            Func<Point, IEnumerable<Point>> next = it => Next(it, state);
-            // #21 validator barely passes, choose both shortest paths instead?
-            var nextShortest = allPaths.Where(it => it.Count == length + 1)
-                    .OrderBy(it => Pathfinding<Point>.Shortest(it[^2].Point, it[^1].Point, next)!.Count);
-            foreach (var list in nextShortest) {
-                pathsToTarget.Add(list);
-                break;
-            }
-        }
-        Perf.Stop(t);
-        foreach (var path in pathsToTarget) {
-            Debug.Log(string.Join('-', path.Select(it => walkableGrid[it.Point])), depth + 2);
-        }
-        return pathsToTargets[target] = pathsToTarget;
-    }
-
     bool IGame<GhostState>.HasReachedEnd(GhostState state) {
         return state.Loops.Count > 0 && exit == state.Loops.Last().Last();
     }
@@ -459,13 +475,6 @@ static class Cell {
     public static bool IsDoor(char c) => c is not (START or EXIT) && char.IsUpper(c);
     public static char ToSwitch(char c) => char.ToLower(c);
     public static char ToDoor(char c) => char.ToUpper(c);
-}
-
-record Node(char Id, Point Point) {
-    public HashSet<char> Connections { get; } = [];
-
-    public virtual bool Equals(Node? other) => Id == other?.Id;
-    public override int GetHashCode() => Id;
 }
 
 readonly record struct Point(int X, int Y) {
@@ -497,21 +506,30 @@ static class Screen {
 }
 
 static class Pathfinding<T> where T : IEquatable<T> {
+    public static Action<T>? log;
+
     /// BFS to end
-    public static List<T>? Shortest(T start, T end, Func<T, IEnumerable<T>> getNext) {
-        return Shortest(start, it => it.Equals(end), getNext);
+    public static IEnumerable<List<T>> Shortest(T start, T end, Func<T, IEnumerable<T>> getNext, int max = 1) {
+        return Shortest(start, it => it.Equals(end), getNext, max);
     }
 
     /// BFS to endPredicate
-    public static List<T>? Shortest(T start, Predicate<T> endPredicate, Func<T, IEnumerable<T>> getNext) {
+    public static IEnumerable<List<T>> Shortest(T start, Predicate<T> endPredicate,
+            Func<T, IEnumerable<T>> getNext, int max = 1) {
         Dictionary<T, T> parents = [];
         Queue<T> queue = [];
         HashSet<T> visited = [];
         queue.Enqueue(start);
         visited.Add(start);
         while (queue.TryDequeue(out var current)) {
+            log?.Invoke(current);
             if (endPredicate(current)) {
-                return Reconstruct(parents, start, current);
+                yield return Reconstruct(parents, start, current);
+                if (--max <= 0) {
+                    break;
+                }
+                visited.Remove(current);
+                continue;
             }
             foreach (var next in getNext(current)) {
                 if (!visited.Add(next)) {
@@ -521,7 +539,6 @@ static class Pathfinding<T> where T : IEquatable<T> {
                 parents[next] = current;
             }
         }
-        return null;
     }
 
     static List<T> Reconstruct(Dictionary<T, T> parents, T start, T end) {
@@ -584,7 +601,7 @@ class StateSearch<T>(IGame<T> game, int depthMax) where T : IState<T>, IEquatabl
             }
             Debug.Log($"next: {next.Steps} ({next.Info}) (depth {depth})", depth, group: 1);
             Debug.Log(next);
-            Test.Step();
+            // Test.Step();
             var nextBest = FindBest(next, depth + 1);
             if (nextBest == null) {
                 continue;
