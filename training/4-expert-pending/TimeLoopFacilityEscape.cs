@@ -6,13 +6,13 @@ using System.IO;
 using System.Linq;
 using System.Text;
 
-Test.StepEnabled = false;
+// Test.StepEnabled = false;
 #if DEBUG
-// Debug.Enabled = true;
+Debug.Enabled = true;
 Debug.Group = 1;
 Assert.Throw = true;
-// Test.From = "21 The Useless Door";
-// Test.Until = "22 Validator 11";
+Test.From = "25 Starburst";
+Test.Until = "26 Validator 13";
 // Test.Until = "35 The Labyrinth Sprint";
 Test.Run(expected => {
 #endif
@@ -638,8 +638,8 @@ static class Debug {
         Console.ForegroundColor = color ?? ConsoleColor.Red;
         var padding = new string(' ', tab * TAB_LENGTH);
         var log = $"{padding}{line}";
-        Console.Error.WriteLine(log);
-        Test.Log(log);
+        // Console.Error.WriteLine(log);
+        Test.Log(log, color: color);
         Console.ResetColor();
     }
 }
