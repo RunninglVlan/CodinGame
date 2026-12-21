@@ -405,12 +405,9 @@ class Facility : IGame<GhostState> {
             return paths;
         }
         Debug.Log($"can't find {target}, paths that lead there (depth {depth}):", depth + 1);
-        var pathsToTarget = Pathfinding<Node>.All(graph[Cell.START], graph[target], it => {
-                    return it.Connections
-                            .Select(id => graph[id])
-                            .Where(node =>
-                                    Cell.IsDoor(node.Id) && node.Id != Cell.ToDoor(target) || node == graph[target]);
-                })
+        var shortest = Pathfinding<Node>.Shortest(graph[Cell.START], graph[target], NextNode)!;
+        var pathsToTarget = Pathfinding<Node>.All(graph[Cell.START], graph[target], NextNode)
+                .Where(it => it.Count <= shortest.Count + 1)
                 .ToList();
         long t = Perf.Start();
         // todo: sets can be created once
@@ -442,6 +439,10 @@ class Facility : IGame<GhostState> {
             Debug.Log(string.Join('-', path.Select(it => walkableGrid[it.Point])), depth + 2);
         }
         return pathsToTargets[target] = pathsToTarget;
+
+        IEnumerable<Node> NextNode(Node current) => current.Connections
+                .Select(id => graph[id])
+                .Where(node => Cell.IsDoor(node.Id) && node.Id != Cell.ToDoor(target) || node == graph[target]);
     }
 
     bool IGame<GhostState>.HasReachedEnd(GhostState state) {
