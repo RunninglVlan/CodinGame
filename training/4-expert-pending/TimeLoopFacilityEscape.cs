@@ -588,7 +588,7 @@ static class Pathfinding<T> where T : IEquatable<T> {
     static IEnumerable<List<T>> All(T current, T end,
             Func<T, IEnumerable<T>> getNext, List<T> path, HashSet<T> visited) {
         if (current.Equals(end)) {
-            yield return [.. path];
+            yield return path;
             yield break;
         }
         foreach (var next in getNext(current)) {
