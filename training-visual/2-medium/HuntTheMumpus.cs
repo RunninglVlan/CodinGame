@@ -78,11 +78,7 @@ class Game {
     }
 
     bool TryNextRoom(int current, out int next) {
-        int nextRoom = toVisit.FirstOrDefault(it => !visited.Contains(it), -1);
-        if (nextRoom == -1) {
-            foreach (var room in rooms) {
-                Debug.Log($"{room.Id}, {(room.Hazards == null ? "null" : string.Join(", ", room.Hazards))}");
-            }
+        if (!TryNextRoomToVisit(out int nextRoom)) {
             next = 0;
             return false;
         }
@@ -91,9 +87,28 @@ class Game {
         return true;
     }
 
+    bool TryNextRoomToVisit(out int nextRoom) {
+        int nextRoomToVisit = NextToVisit();
+        if (nextRoomToVisit != -1) {
+            nextRoom = nextRoomToVisit;
+            return true;
+        }
+        foreach (var room in rooms) {
+            Debug.Log("visited rooms");
+            Debug.Log($"{room.Id}, {(room.Hazards == null ? "null" : string.Join(", ", room.Hazards))}", 1);
+            if (room.Hazards?.Count == 1 && room.Hazards.First().Value == 1) {
+                toVisit.Add(room.Id);
+            }
+        }
+        nextRoom = NextToVisit();
+        return nextRoom != -1;
+
+        int NextToVisit() => toVisit.FirstOrDefault(it => !visited.Contains(it), -1);
+    }
+
     IEnumerable<int> Next(int current) => rooms[current]
             .Neighbors.Select(id => rooms[id])
-            .Where(it => it.IsSafe)
+            .OrderBy(room => room.Hazards!.Sum(it => it.Value))
             .Select(it => it.Id);
 }
 
