@@ -10,8 +10,6 @@ while (true) {
 }
 
 class Game {
-    const string IS_AROUND = "1";
-
     Room[] rooms = null!;
     int bats, shafts;
 
@@ -25,15 +23,26 @@ class Game {
 
     public void Round() {
         int currentRoom = int.Clamp(int.Parse(Console.ReadLine()!), 0, rooms.Length);
-        string[] adjacentRooms = Console.ReadLine()!.Split(' ');
-        int roomA = int.Parse(adjacentRooms[0]);
-        int roomB = int.Parse(adjacentRooms[1]);
-        int roomC = int.Parse(adjacentRooms[2]);
+        int[] adjacentRooms = [.. Console.ReadLine()!.Split(' ').Select(int.Parse)];
+        var adjacentRoomState = ReadAdjacentState();
+        // MOVE roomId | SHOOT roomId
+        Console.WriteLine("MOVE " + adjacentRooms.First());
+    }
+
+    static RoomState ReadAdjacentState() {
+        const string isAround = "1";
         string[] adjacentHazards = Console.ReadLine()!.Split(' ');
-        bool batsAreAround = adjacentHazards[0] == IS_AROUND;
-        bool shaftIsAround = adjacentHazards[1] == IS_AROUND;
-        bool mumpusIsAround = adjacentHazards[2] == IS_AROUND;
-        Console.WriteLine("MOVE " + roomA); // MOVE roomId | SHOOT roomId
+        var state = RoomState.Unknown;
+        if (adjacentHazards[0] == isAround) {
+            state |= RoomState.MaybeBets;
+        }
+        if (adjacentHazards[1] == isAround) {
+            state |= RoomState.MaybeShaft;
+        }
+        if (adjacentHazards[2] == isAround) {
+            state |= RoomState.MaybeMumpus;
+        }
+        return state;
     }
 }
 
@@ -48,5 +57,5 @@ enum RoomState {
     MaybeBets = 0b_0010,
     MaybeShaft = 0b_0100,
     MaybeMumpus = 0b_1000,
-    Hazard = MaybeBets | MaybeShaft | MaybeMumpus,
+    Hazard = MaybeBets | MaybeShaft | MaybeMumpus
 }
