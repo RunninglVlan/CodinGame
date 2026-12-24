@@ -60,7 +60,7 @@ class Game {
         }
         if (adjacentHazards.Count > 0) {
             foreach (var adjacentRoom in adjacentRooms.Select(id => rooms[id])) {
-                if (adjacentRoom.IsSafe) {
+                if (adjacentRoom.HazardProbability == 0) {
                     continue;
                 }
                 foreach (var hazard in adjacentHazards) {
@@ -96,34 +96,48 @@ class Game {
     }
 
     bool TryNextRoomToVisit(out int nextRoom) {
-        int nextRoomToVisit = NextToVisit();
+        int nextRoomToVisit = toVisit.FirstOrDefault(it => !visited.Contains(it), -1);
         if (nextRoomToVisit != -1) {
             nextRoom = nextRoomToVisit;
             return true;
         }
-        Debug.Log("visited rooms");
+        Debug.Log("rooms");
         foreach (var room in rooms) {
-            Debug.Log($"{room.Id}, {(room.Hazards == null ? "null" : string.Join(", ", room.Hazards))}", 1);
-            if (room.Hazards?.Count == 1 && room.Hazards.First().Value == 1) {
-                toVisit.Add(room.Id);
-                Debug.Log("is least hazardous", 2);
-            }
+            string roomHazards = room.Hazards == null ? "null" : string.Join(", ", room.Hazards);
+            Debug.Log($"{room.Id}, {room.HazardProbability}, {roomHazards}", 1);
         }
-        nextRoom = NextToVisit();
-        return nextRoom != -1;
-
-        int NextToVisit() => toVisit.FirstOrDefault(it => !visited.Contains(it), -1);
+        int leastHazardousRoom = rooms
+                .Where(it => !visited.Contains(it.Id) && it.HazardProbability < .5f)
+                .Where(it => !it.Hazards?.ContainsKey(Hazard.Mumpus) ?? true)
+                .OrderBy(it => it.HazardProbability)
+                .Select(it => it.Id)
+                .FirstOrDefault(-1);
+        nextRoom = leastHazardousRoom;
+        if (leastHazardousRoom != -1) {
+            toVisit.Add(leastHazardousRoom);
+            Debug.Log($"toVisit: {leastHazardousRoom}");
+            return true;
+        }
+        return false;
     }
 
     IEnumerable<int> Next(int current) => rooms[current]
             .Neighbors.Select(id => rooms[id])
-            .OrderBy(room => room.Hazards!.Sum(it => it.Value))
+            .OrderBy(it => it.HazardProbability)
             .Select(it => it.Id);
 }
 
 record Room(int Id, HashSet<int> Neighbors) {
     public Dictionary<Hazard, int>? Hazards { get; private set; }
-    public bool IsSafe => Hazards is { Count: 0 };
+
+    public float HazardProbability {
+        get {
+            if (Hazards == null) {
+                return 1;
+            }
+            return Hazards.Count == 0 ? 0 : Hazards.Max(it => it.Value / 3f / Hazards.Count);
+        }
+    }
 
     public void SetSafe() => Hazards = [];
 
