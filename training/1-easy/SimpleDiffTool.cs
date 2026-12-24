@@ -14,38 +14,38 @@ static class DiffTool {
     const string BY_NUMBER = "BY_NUMBER";
 
     public static void Compare(List<string> original, List<string> revised, string type) {
-        List<string> differences = [];
+        List<(string, string)> changed = [];
         if (type == BY_NUMBER) {
-            for (var i = 0; i < int.Max(original.Count, revised.Count); i++) {
-                if (i > revised.Count - 1) {
-                    differences.Add(Delete(original[i]));
-                    continue;
-                }
+            for (int i = revised.Count - 1; i >= 0; i--) {
                 if (i > original.Count - 1) {
-                    differences.Add(Add(revised[i]));
                     continue;
                 }
                 string originalLine = original[i];
                 string revisedLine = revised[i];
                 if (originalLine != revisedLine) {
-                    differences.Add($"CHANGE: {originalLine} ---> {revisedLine}");
+                    changed.Add((originalLine, revisedLine));
                 }
+                original.RemoveAt(i);
+                revised.RemoveAt(i);
             }
         } else {
             for (int i = revised.Count - 1; i >= 0; i--) {
                 string revisedLine = revised[i];
-                if (!original.Contains(revisedLine)) {
-                    differences.Add(Add(revised[i]));
+                if (original.Remove(revisedLine)) {
+                    revised.RemoveAt(i);
                 }
             }
         }
-        foreach (string difference in differences.OrderBy(it => it, StringComparer.OrdinalIgnoreCase)) {
-            Console.WriteLine(difference);
+        foreach (string line in original) {
+            Console.WriteLine($"DELETE: {line}");
+        }
+        foreach (string line in revised) {
+            Console.WriteLine($"ADD: {line}");
+        }
+        foreach ((string originalLine, string revisedLine) in changed) {
+            Console.WriteLine($"CHANGE: {originalLine} ---> {revisedLine}");
         }
     }
-
-    static string Delete(string line) => $"DELETE: {line}";
-    static string Add(string line) => $"ADD: {line}";
 }
 
 static class Debug {
