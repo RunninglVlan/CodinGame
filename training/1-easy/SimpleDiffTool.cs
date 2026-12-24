@@ -20,8 +20,10 @@ static class DiffTool {
                 if (i > original.Count - 1) {
                     continue;
                 }
-                if (original[i] != revised[i]) {
-                    changed.Add((original[i], revised[i]));
+                string originalLine = original[i];
+                string revisedLine = revised[i];
+                if (originalLine != revisedLine) {
+                    changed.Add((originalLine, revisedLine));
                 }
                 original.RemoveAt(i);
                 revised.RemoveAt(i);
