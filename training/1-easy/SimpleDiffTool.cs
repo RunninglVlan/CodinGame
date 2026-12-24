@@ -5,17 +5,39 @@ using System.Linq;
 // https://www.codingame.com/training/easy/simple-diff-tool
 string type = Debug.ReadLine()!;
 int linesOriginal = Math.Clamp(int.Parse(Debug.ReadLine()!), 0, 20);
-HashSet<string> original = [.. Enumerable.Range(0, linesOriginal).Select(_ => Debug.ReadLine()!)];
+List<string> original = [.. Enumerable.Range(0, linesOriginal).Select(_ => Debug.ReadLine()!)];
 int linesRevised = Math.Clamp(int.Parse(Debug.ReadLine()!), 0, 20);
 List<string> revised = [.. Enumerable.Range(0, linesRevised).Select(_ => Debug.ReadLine()!)];
 DiffTool.Compare(original, revised, type);
 
 static class DiffTool {
-    public static void Compare(HashSet<string> original, List<string> revised, string type) {
-        foreach (string line in revised) {
-            if (!original.Contains(line)) {
-                Console.WriteLine($"ADD: {line}");
+    const string BY_NUMBER = "BY_NUMBER";
+
+    public static void Compare(List<string> original, List<string> revised, string type) {
+        List<string> added = [];
+        List<(string, string)> changed = [];
+        if (type == BY_NUMBER) {
+            for (var i = 0; i < revised.Count; i++) {
+                if (i > original.Count - 1) {
+                    added.Add(revised[i]);
+                    continue;
+                }
+                if (original[i] != revised[i]) {
+                    changed.Add((original[i], revised[i]));
+                }
             }
+        } else {
+            foreach (string line in revised) {
+                if (!original.Contains(line)) {
+                    added.Add(line);
+                }
+            }
+        }
+        foreach (string line in added) {
+            Console.WriteLine($"ADD: {line}");
+        }
+        foreach ((string originalLine, string revisedLine) in changed) {
+            Console.WriteLine($"CHANGE: {originalLine} ---> {revisedLine}");
         }
     }
 }
