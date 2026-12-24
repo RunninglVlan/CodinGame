@@ -81,7 +81,7 @@ class Game {
         int nextRoom = toVisit.FirstOrDefault(it => !visited.Contains(it), -1);
         if (nextRoom == -1) {
             foreach (var room in rooms) {
-                Debug.Log($"{room.Id}, {string.Join(", ", room.Hazards ?? [])}");
+                Debug.Log($"{room.Id}, {(room.Hazards == null ? "null" : string.Join(", ", room.Hazards))}");
             }
             next = 0;
             return false;
