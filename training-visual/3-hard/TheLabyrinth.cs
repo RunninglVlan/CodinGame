@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
 
-// Visual
 // https://www.codingame.com/training/hard/the-labyrinth
 var game = new Game();
 while (true) {

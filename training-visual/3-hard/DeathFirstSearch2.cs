@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.Linq;
 
-// Visual
 // https://www.codingame.com/training/hard/death-first-search-episode-2
 var game = new Game();
 game.Init();

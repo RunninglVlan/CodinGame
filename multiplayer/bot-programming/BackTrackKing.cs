@@ -38,7 +38,6 @@ return HashCode.Combine(cellsHash, regionsHash);
 // todo: simulate opponent actions - try just using my non-beam search actions
 // todo: remove bot versions after at least reaching gold
 
-// Visual
 // Connect towns with your train tracks and disrupt the opponent's
 // https://www.codingame.com/multiplayer/bot-programming/summer-challenge-2026-back-track-king
 var game = new Game();

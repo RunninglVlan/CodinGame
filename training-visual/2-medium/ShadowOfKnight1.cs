@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Diagnostics.CodeAnalysis;
 
-/// Visual <br/>
 /// https://www.codingame.com/training/medium/shadows-of-the-knight-episode-1
 static class ShadowOfKnight1 {
     static void Main() {

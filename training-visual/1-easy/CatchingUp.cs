@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 
-// Visual
 // catch up and win
 // https://www.codingame.com/training/easy/catching-up
 var game = new Game();

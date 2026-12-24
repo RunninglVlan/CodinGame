@@ -1,6 +1,5 @@
 ﻿using System;
 
-// Visual
 // https://www.codingame.com/training/medium/hunt-the-mumpus
 var game = new Game();
 game.Init();

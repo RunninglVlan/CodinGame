@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 
-/// Visual <br/>
 /// https://www.codingame.com/training/medium/death-first-search-episode-1
 static class DeathFirstSearch1 {
     [SuppressMessage("ReSharper", "FunctionNeverReturns")]

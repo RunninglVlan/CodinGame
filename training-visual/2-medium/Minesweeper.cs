@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 
-// Visual
 // https://www.codingame.com/training/medium/minesweeper-1
 var grid = new Grid(30, 16, 99);
 while (true) {

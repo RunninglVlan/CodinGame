@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 
-// Visual <br/>
 // https://www.codingame.com/multiplayer/bot-programming/ghost-in-the-cell
 var game = new Game();
 game.Init();

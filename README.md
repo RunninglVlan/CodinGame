@@ -9,9 +9,18 @@ A growing collection of my CodinGame puzzles and competitive programming challen
 | Difficulty | Solutions |
 | --- | ---: |
 | [Easy](./training/1-easy) | 40+ |
-| [Medium](./training/2-medium) | 30+ |
-| [Hard](./training/3-hard) | 8 |
-| [Expert](./training/4-expert) | 4 |
+| [Medium](./training/2-medium) | 20+ |
+| [Hard](./training/3-hard) | 4 |
+| [Expert](./training/4-expert) | 3 |
+
+## Visual training challenges 🧩
+
+| Difficulty | Solutions |
+| --- | ---: |
+| [Easy](./training-visual/1-easy) | 3 |
+| [Medium](./training-visual/2-medium) | 9 |
+| [Hard](./training-visual/3-hard) | 5 |
+| [Expert](./training-visual/4-expert) | 1 |
 
 ## Algorithms & problem-solving 🧠
 

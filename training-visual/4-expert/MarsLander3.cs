@@ -3,7 +3,6 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Text;
 
-/// Visual <br/>
 /// https://www.codingame.com/training/expert/mars-lander-episode-3
 static class MarsLander3 {
     static void Main() {

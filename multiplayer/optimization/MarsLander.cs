@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Diagnostics.CodeAnalysis;
 
-/// Visual <br/>
 /// Save the Planet. Use less Fossil Fuel. <br/>
 /// https://www.codingame.com/multiplayer/optimization/mars-lander
 static class MarsLander {
