@@ -16,7 +16,7 @@ class Game {
     readonly HashSet<int> visited = [];
 
     public void Init() {
-        string[] inputs = Console.ReadLine()!.Split(' ');
+        string[] inputs = Debug.ReadLine()!.Split(' ');
         int roomCount = int.Clamp(int.Parse(inputs[0]), 8, 30);
         rooms = [.. Enumerable.Range(0, roomCount).Select(id => new Room(id, []))];
         bats = int.Clamp(int.Parse(inputs[1]), 0, 11);
