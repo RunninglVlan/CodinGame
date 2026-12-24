@@ -8,14 +8,12 @@ int linesOriginal = Math.Clamp(int.Parse(Debug.ReadLine()!), 0, 20);
 List<string> original = [.. Enumerable.Range(0, linesOriginal).Select(_ => Debug.ReadLine()!)];
 int linesRevised = Math.Clamp(int.Parse(Debug.ReadLine()!), 0, 20);
 List<string> revised = [.. Enumerable.Range(0, linesRevised).Select(_ => Debug.ReadLine()!)];
-DiffTool.Compare(original, revised, type);
+DiffTool.Compare(original, revised, type == "BY_NUMBER");
 
 static class DiffTool {
-    const string BY_NUMBER = "BY_NUMBER";
-
-    public static void Compare(List<string> original, List<string> revised, string type) {
+    public static void Compare(List<string> original, List<string> revised, bool byNumber) {
         List<string> differences = [];
-        if (type == BY_NUMBER) {
+        if (byNumber) {
             for (int i = revised.Count - 1; i >= 0; i--) {
                 if (i > original.Count - 1) {
                     continue;
