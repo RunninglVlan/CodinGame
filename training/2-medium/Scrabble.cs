@@ -37,7 +37,14 @@ class Scrabble {
     }
 
     public string BestWord(string letters) {
-        return "invalid word";
+        (string word, int score) best = ("", 0);
+        foreach (string word in dictionary) {
+            int score = word.Sum(it => LETTER_POINTS[it]);
+            if (score > best.score) {
+                best = (word, score);
+            }
+        }
+        return best.word;
     }
 }
 
