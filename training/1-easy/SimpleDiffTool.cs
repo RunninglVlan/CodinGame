@@ -14,26 +14,28 @@ static class DiffTool {
     const string BY_NUMBER = "BY_NUMBER";
 
     public static void Compare(List<string> original, List<string> revised, string type) {
-        List<string> added = [];
         List<(string, string)> changed = [];
         if (type == BY_NUMBER) {
-            for (var i = 0; i < revised.Count; i++) {
+            for (int i = revised.Count - 1; i >= 0; i--) {
                 if (i > original.Count - 1) {
-                    added.Add(revised[i]);
                     continue;
                 }
-                if (original[i] != revised[i]) {
+                if (original[i] == revised[i]) {
+                    original.RemoveAt(i);
+                } else {
                     changed.Add((original[i], revised[i]));
                 }
+                revised.RemoveAt(i);
             }
         } else {
-            foreach (string line in revised) {
-                if (!original.Contains(line)) {
-                    added.Add(line);
+            for (int i = revised.Count - 1; i >= 0; i--) {
+                string revisedLine = revised[i];
+                if (original.Remove(revisedLine)) {
+                    revised.RemoveAt(i);
                 }
             }
         }
-        foreach (string line in added) {
+        foreach (string line in revised) {
             Console.WriteLine($"ADD: {line}");
         }
         foreach ((string originalLine, string revisedLine) in changed) {
