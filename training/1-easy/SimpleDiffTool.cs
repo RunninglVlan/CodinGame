@@ -7,15 +7,17 @@ string type = Debug.ReadLine()!;
 int linesOriginal = Math.Clamp(int.Parse(Debug.ReadLine()!), 0, 20);
 HashSet<string> original = [.. Enumerable.Range(0, linesOriginal).Select(_ => Debug.ReadLine()!)];
 int linesRevised = Math.Clamp(int.Parse(Debug.ReadLine()!), 0, 20);
-List<string> added = [];
-for (var _ = 0; _ < linesRevised; _++) {
-    string line = Debug.ReadLine()!;
-    if (!original.Contains(line)) {
-        added.Add(line);
+List<string> revised = [.. Enumerable.Range(0, linesRevised).Select(_ => Debug.ReadLine()!)];
+DiffTool.Compare(original, revised, type);
+
+static class DiffTool {
+    public static void Compare(HashSet<string> original, List<string> revised, string type) {
+        foreach (string line in revised) {
+            if (!original.Contains(line)) {
+                Console.WriteLine($"ADD: {line}");
+            }
+        }
     }
-}
-foreach (string line in added) {
-    Console.WriteLine($"ADD: {line}");
 }
 
 static class Debug {
