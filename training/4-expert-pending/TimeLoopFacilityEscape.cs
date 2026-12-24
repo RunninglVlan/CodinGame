@@ -12,9 +12,8 @@ Test.StepEnabled = false;
 // Debug.Enabled = true;
 Debug.Group = 1;
 Assert.Throw = true;
-// Test.From = "13 Crossfire";
-// Test.Until = "26 Validator 13";
-// Test.Until = "35 The Labyrinth Sprint";
+Test.From = "33 Symphony No 5";
+Test.Until = "34 Validator 17";
 Test.Run(expected => {
 #endif
     // Navigate through a facility to reach the extraction point by coordinating robot actions across multiple time loops
@@ -29,7 +28,7 @@ Test.Run(expected => {
     var actions = facility.ReachExit();
 #if DEBUG
     Assert.ActualEqualsExpected(actions, expected());
-    Perf.Report("block");
+    Perf.Report();
 });
 #else
     Console.WriteLine(actions);
@@ -57,6 +56,7 @@ record GhostState(List<List<Point>> Loops, List<char> Targets) : IState<GhostSta
     }
 
     bool IState<GhostState>.IsBetterThan(GhostState other) {
+        Perf.Start("IsBetterThan");
         var actions = Actions();
         var otherActions = other.Actions();
         // Debug.Log("choosing best between this:", 1);
@@ -65,18 +65,22 @@ record GhostState(List<List<Point>> Loops, List<char> Targets) : IState<GhostSta
         // Debug.Log(other);
         int turns = Loops.First().Count.CompareTo(other.Loops.First().Count);
         if (turns != 0) {
+            Perf.Stop("IsBetterThan");
             return turns < 0;
         }
         int loops = Loops.Count.CompareTo(other.Loops.Count);
         if (loops != 0) {
+            Perf.Stop("IsBetterThan");
             return loops < 0;
         }
         for (var i = 0; i < actions.Count; i++) {
             if (actions[i] == otherActions[i]) {
                 continue;
             }
+            Perf.Stop("IsBetterThan");
             return string.Compare(actions[i], otherActions[i], StringComparison.Ordinal) > 0;
         }
+        Perf.Stop("IsBetterThan");
         return false;
     }
 
@@ -296,14 +300,18 @@ class Facility : IGame<GhostState> {
         }
         var foundTarget = false;
         for (int i = current.Targets.Count - 1; i >= 0; i--) {
+            Perf.Start("FindTarget");
             var found = FindTarget(current, i, depth);
+            Perf.Stop("FindTarget");
             if (found == null) {
                 continue;
             }
             found.Info = "found";
             yield return found;
             foundTarget = true;
+            Perf.Start("FindTargetAndCombine");
             var foundAndCombined = FindTargetAndCombine(current, i, depth);
+            Perf.Stop("FindTargetAndCombine");
             if (foundAndCombined != null) {
                 foundAndCombined.Info = "foundAndCombined";
                 yield return foundAndCombined;
@@ -342,7 +350,9 @@ class Facility : IGame<GhostState> {
     GhostState? FindTarget(GhostState state, int index, int depth) {
         char target = state.Targets[index];
         Debug.Log($"searching {target} (depth {depth})", depth);
+        Perf.Start("FindTarget.Path");
         var loop = Pathfinding<Point>.Shortest(start, it => walkableGrid[it] == target, it => Next(it, state));
+        Perf.Stop("FindTarget.Path");
         if (loop == null) {
             return null;
         }
@@ -361,7 +371,9 @@ class Facility : IGame<GhostState> {
         }
         var source = state.Loops.Last().Last();
         char target = state.Targets[index];
+        Perf.Start("FindTargetAndCombine.Path");
         var loop = Pathfinding<Point>.Shortest(source, it => walkableGrid[it] == target, it => Next(it, state))!;
+        Perf.Stop("FindTargetAndCombine.Path");
         if (loop.Any(it => walkableGrid[it] == Cell.ToDoor(walkableGrid[source]))) {
             return null;
         }
@@ -428,7 +440,7 @@ class Facility : IGame<GhostState> {
         var pathsToTarget = Pathfinding<Node>.All(graph[Cell.START], graph[target], NextNode)
                 .Where(it => it.Count <= shortest.Count + 1)
                 .ToList();
-        long t = Perf.Start();
+        Perf.Start("PathsTo");
         // todo: sets can be created once
         List<List<Node>> allPaths = [.. pathsToTarget.OrderBy(it => it.Count)];
         pathsToTarget = [.. allPaths];
@@ -453,7 +465,7 @@ class Facility : IGame<GhostState> {
                 break;
             }
         }
-        Perf.Stop(t);
+        Perf.Stop("PathsTo");
         foreach (var path in pathsToTarget) {
             Debug.Log(string.Join('-', path.Select(it => walkableGrid[it.Point])), depth + 2);
         }
@@ -599,9 +611,12 @@ class StateSearch<T>(IGame<T> game, int depthMax) where T : IState<T>, IEquatabl
         }
         T? best = default;
         foreach (var next in game.Next(current, depth)) {
+            Perf.Start("visited");
             if (!visited.Add(next)) {
+                Perf.Stop("visited");
                 continue;
             }
+            Perf.Stop("visited");
             Debug.Log($"next: {next.Steps} ({next.Info}) (depth {depth})", depth, group: 1);
             Debug.Log(next);
             // Test.Step();
@@ -771,19 +786,28 @@ static class Assert {
 }
 
 static class Perf {
-    static long ticks, calls;
+    static readonly Dictionary<string, (long start, long ticks, long calls)> blocks = [];
 
-    public static long Start() => Stopwatch.GetTimestamp();
-
-    public static void Stop(long start) {
-        ticks += Stopwatch.GetTimestamp() - start;
-        calls++;
+    public static void Start(string block) {
+        var value = blocks.GetValueOrDefault(block);
+        value.start = Stopwatch.GetTimestamp();
+        blocks[block] = value;
     }
 
-    public static void Report(string name) {
-        var total = Stopwatch.GetElapsedTime(0, ticks);
-        Console.Error.WriteLine(
-                $"{name}: {total.TotalMilliseconds:F1}ms total, {calls} calls, "
-                + $"{total.TotalMilliseconds * 1000 / calls:F2}µs/call");
+    public static void Stop(string block) {
+        var value = blocks.GetValueOrDefault(block);
+        value.ticks += Stopwatch.GetTimestamp() - value.start;
+        value.calls++;
+        blocks[block] = value;
+    }
+
+    public static void Report() {
+        foreach ((string block, (long _, long ticks, long calls)) in blocks) {
+            var total = Stopwatch.GetElapsedTime(0, ticks);
+            Console.Error.WriteLine(
+                    $"{block}: {total.TotalMilliseconds:F1}ms total, {calls} calls, "
+                    + $"{total.TotalMilliseconds * 1000 / calls:F2}µs/call");
+        }
+        blocks.Clear();
     }
 }
