@@ -20,11 +20,10 @@ static class DiffTool {
                 if (i > original.Count - 1) {
                     continue;
                 }
-                if (original[i] == revised[i]) {
-                    original.RemoveAt(i);
-                } else {
+                if (original[i] != revised[i]) {
                     changed.Add((original[i], revised[i]));
                 }
+                original.RemoveAt(i);
                 revised.RemoveAt(i);
             }
         } else {
@@ -34,6 +33,9 @@ static class DiffTool {
                     revised.RemoveAt(i);
                 }
             }
+        }
+        foreach (string line in original) {
+            Console.WriteLine($"DELETE: {line}");
         }
         foreach (string line in revised) {
             Console.WriteLine($"ADD: {line}");
