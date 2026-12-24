@@ -41,6 +41,7 @@ class Game {
                     continue;
                 }
                 adjacentRoom.State |= adjacentRoomState;
+                Debug.Log($"{adjacentRoom.Id}, {adjacentRoom.State}");
             }
         } else {
             foreach (int adjacentRoom in adjacentRooms) {
@@ -69,7 +70,12 @@ class Game {
     }
 
     int NextRoom(Room currentRoom) {
-        int nextRoom = toVisit.First(it => !visited.Contains(it));
+        int nextRoom = toVisit.FirstOrDefault(it => !visited.Contains(it), -1);
+        if (nextRoom == -1) {
+            foreach (var room in rooms) {
+                Debug.Log($"{room.Id}, {room.State}, {(int)room.State:B}");
+            }
+        }
         if (currentRoom.Neighbors.Contains(nextRoom)) {
             return nextRoom;
         }
