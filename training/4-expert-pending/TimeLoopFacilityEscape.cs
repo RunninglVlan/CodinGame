@@ -324,13 +324,6 @@ class Facility : IGame<GhostState> {
             yield break;
         }
         var unlockedDoors = UnlockedDoors(current);
-        var lockedDoors = walkableGrid.Values.Where(it => Cell.IsDoor(it) && !unlockedDoors.Contains(it)).ToHashSet();
-        // todo: refactor
-        // i added this condition to not look for targets that were found above
-        // b was found above, do we need to go to a first?
-        if (current.Targets.Count <= 0) {
-            yield break;
-        }
         char unreachableTarget = current.Targets.Last();
         foreach (var path in PathsTo(unreachableTarget, current, depth)) {
             var doors = path.Skip(1).SkipLast(1)
@@ -341,7 +334,6 @@ class Facility : IGame<GhostState> {
             foreach (var doorOrders in Permutations(doors)) {
                 var pathState = current.Copy();
                 foreach (char door in doorOrders) {
-                    lockedDoors.Remove(door);
                     pathState.AddTarget(Cell.ToSwitch(door));
                 }
                 pathState.Info = $"path to {unreachableTarget}";
@@ -457,7 +449,6 @@ class Facility : IGame<GhostState> {
                 .Where(it => it.Count <= shortest.Count + 1)
                 .ToList();
         Perf.Start("PathsTo");
-        // todo: sets can be created once
         List<List<Node>> allPaths = [.. pathsToTarget.OrderBy(it => it.Count)];
         pathsToTarget = [.. allPaths];
         for (var i = 0; i < pathsToTarget.Count; i++) {
