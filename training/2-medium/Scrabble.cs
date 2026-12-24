@@ -3,28 +3,41 @@ using System.Collections.Generic;
 using System.Linq;
 
 // https://www.codingame.com/training/medium/scrabble
-var letterPoints = LetterPoints();
-int dictionaryWords = Math.Clamp(int.Parse(Console.ReadLine()!), 1, 100000 - 1);
-HashSet<string> dictionary = [.. Enumerable.Range(0, dictionaryWords).Select(_ => Debug.ReadLine()!)];
+var scrabble = new Scrabble();
+scrabble.ReadDictionary();
 string letters = Debug.ReadLine()!;
-Console.WriteLine("invalid word");
-return;
+Console.WriteLine(scrabble.BestWord(letters));
 
-Dictionary<char, int> LetterPoints() {
-    Dictionary<char, int> points = [];
-    Add("e, a, i, o, n, r, t, l, s, u", 1);
-    Add("d, g", 2);
-    Add("b, c, m, p", 3);
-    Add("f, h, v, w, y", 4);
-    Add("k", 5);
-    Add("j, x", 8);
-    Add("q, z", 10);
-    return points;
+class Scrabble {
+    static readonly Dictionary<char, int> LETTER_POINTS = [];
+    readonly HashSet<string> dictionary = [];
 
-    void Add(string scoreLetters, int score) {
-        foreach (char letter in scoreLetters.Split(", ").Select(it => it.First())) {
-            points.Add(letter, score);
+    public Scrabble() {
+        AddPoints("e, a, i, o, n, r, t, l, s, u", 1);
+        AddPoints("d, g", 2);
+        AddPoints("b, c, m, p", 3);
+        AddPoints("f, h, v, w, y", 4);
+        AddPoints("k", 5);
+        AddPoints("j, x", 8);
+        AddPoints("q, z", 10);
+        return;
+
+        void AddPoints(string letters, int points) {
+            foreach (char letter in letters.Split(", ").Select(it => it.First())) {
+                LETTER_POINTS.Add(letter, points);
+            }
         }
+    }
+
+    public void ReadDictionary() {
+        int dictionaryWords = Math.Clamp(int.Parse(Console.ReadLine()!), 1, 100000 - 1);
+        for (var _ = 0; _ < dictionaryWords; _++) {
+            dictionary.Add(Debug.ReadLine()!);
+        }
+    }
+
+    public string BestWord(string letters) {
+        return "invalid word";
     }
 }
 
