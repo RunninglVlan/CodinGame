@@ -35,9 +35,12 @@ class Game {
             }
             room.State = RoomState.Safe;
         }
-        if (adjacentRoomState == RoomState.Hazard) {
-            foreach (int adjacentRoom in adjacentRooms) {
-                rooms[adjacentRoom].State |= adjacentRoomState;
+        if ((adjacentRoomState & RoomState.Hazard) != 0) {
+            foreach (var adjacentRoom in adjacentRooms.Select(id => rooms[id])) {
+                if (adjacentRoom.State == RoomState.Safe) {
+                    continue;
+                }
+                adjacentRoom.State |= adjacentRoomState;
             }
         } else {
             foreach (int adjacentRoom in adjacentRooms) {
