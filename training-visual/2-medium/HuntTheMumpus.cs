@@ -26,26 +26,27 @@ class Game {
     public void Round() {
         int currentRoom = int.Clamp(int.Parse(Console.ReadLine()!), 0, rooms.Length);
         visited.Add(currentRoom);
-        var room = rooms[currentRoom];
         int[] adjacentRooms = [.. Console.ReadLine()!.Split(' ').Select(int.Parse)];
-        var adjacentRoomState = ReadAdjacentState();
+        var adjacentHazards = ReadAdjacentHazards();
+        var room = rooms[currentRoom];
         if (room.Neighbors.Count == 0) {
             foreach (int adjacentRoom in adjacentRooms) {
                 room.Neighbors.Add(adjacentRoom);
             }
-            room.State = RoomState.Safe;
+            room.SetSafe();
         }
-        if ((adjacentRoomState & RoomState.Hazard) != 0) {
+        if (adjacentHazards.Count > 0) {
             foreach (var adjacentRoom in adjacentRooms.Select(id => rooms[id])) {
-                if (adjacentRoom.State == RoomState.Safe) {
+                if (adjacentRoom.IsSafe) {
                     continue;
                 }
-                adjacentRoom.State |= adjacentRoomState;
-                Debug.Log($"{adjacentRoom.Id}, {adjacentRoom.State}");
+                foreach (var hazard in adjacentHazards) {
+                    adjacentRoom.IncreaseHazard(hazard);
+                }
             }
         } else {
             foreach (int adjacentRoom in adjacentRooms) {
-                rooms[adjacentRoom].State = RoomState.Safe;
+                rooms[adjacentRoom].SetSafe();
                 toVisit.Add(adjacentRoom);
             }
         }
@@ -53,27 +54,27 @@ class Game {
         Console.WriteLine($"MOVE {NextRoom(room)}");
     }
 
-    static RoomState ReadAdjacentState() {
+    static List<Hazard> ReadAdjacentHazards() {
         const string isAround = "1";
         string[] adjacentHazards = Console.ReadLine()!.Split(' ');
-        var state = RoomState.Unknown;
+        List<Hazard> hazards = [];
         if (adjacentHazards[0] == isAround) {
-            state |= RoomState.MaybeBets;
+            hazards.Add(Hazard.Bets);
         }
         if (adjacentHazards[1] == isAround) {
-            state |= RoomState.MaybeShaft;
+            hazards.Add(Hazard.Shaft);
         }
         if (adjacentHazards[2] == isAround) {
-            state |= RoomState.MaybeMumpus;
+            hazards.Add(Hazard.Mumpus);
         }
-        return state;
+        return hazards;
     }
 
     int NextRoom(Room currentRoom) {
         int nextRoom = toVisit.FirstOrDefault(it => !visited.Contains(it), -1);
         if (nextRoom == -1) {
             foreach (var room in rooms) {
-                Debug.Log($"{room.Id}, {room.State}, {(int)room.State:B}");
+                Debug.Log($"{room.Id}, {string.Join(", ", room.Hazards ?? [])}");
             }
         }
         if (currentRoom.Neighbors.Contains(nextRoom)) {
@@ -85,22 +86,27 @@ class Game {
 
     IEnumerable<int> Next(int current) => rooms[current]
             .Neighbors.Select(id => rooms[id])
-            .Where(it => it.State == RoomState.Safe)
+            .Where(it => it.IsSafe)
             .Select(it => it.Id);
 }
 
 record Room(int Id, HashSet<int> Neighbors) {
-    public RoomState State { get; set; }
+    public Dictionary<Hazard, int>? Hazards { get; private set; }
+    public bool IsSafe => Hazards is { Count: 0 };
+
+    public void SetSafe() => Hazards = [];
+
+    public void IncreaseHazard(Hazard hazard) {
+        Hazards ??= [];
+        int count = Hazards.GetValueOrDefault(hazard);
+        Hazards[hazard] = count + 1;
+    }
 }
 
-[Flags]
-enum RoomState {
-    Unknown = 0b_0000,
-    Safe = 0b_0001,
-    MaybeBets = 0b_0010,
-    MaybeShaft = 0b_0100,
-    MaybeMumpus = 0b_1000,
-    Hazard = MaybeBets | MaybeShaft | MaybeMumpus
+enum Hazard {
+    Bets,
+    Shaft,
+    Mumpus
 }
 
 static class Pathfinding<T> where T : IEquatable<T> {
