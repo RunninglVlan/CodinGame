@@ -281,8 +281,7 @@ class Facility : IGame<GhostState> {
         return false;
     }
 
-    IEnumerable<Point> Next(Point current, GhostState state) {
-        var unlockedDoors = UnlockedDoors(state);
+    IEnumerable<Point> Next(Point current, HashSet<char> unlockedDoors) {
         return Screen.Directions4
                 .Select(it => current + it)
                 .Where(it => {
@@ -351,7 +350,8 @@ class Facility : IGame<GhostState> {
         char target = state.Targets[index];
         Debug.Log($"searching {target} (depth {depth})", depth);
         Perf.Start("FindTarget.Path");
-        var loop = Pathfinding<Point>.Shortest(start, it => walkableGrid[it] == target, it => Next(it, state));
+        var unlockedDoors = UnlockedDoors(state);
+        var loop = Pathfinding<Point>.Shortest(start, it => walkableGrid[it] == target, it => Next(it, unlockedDoors));
         Perf.Stop("FindTarget.Path");
         if (loop == null) {
             return null;
@@ -372,7 +372,8 @@ class Facility : IGame<GhostState> {
         var source = state.Loops.Last().Last();
         char target = state.Targets[index];
         Perf.Start("FindTargetAndCombine.Path");
-        var loop = Pathfinding<Point>.Shortest(source, it => walkableGrid[it] == target, it => Next(it, state))!;
+        var unlockedDoors = UnlockedDoors(state);
+        var loop = Pathfinding<Point>.Shortest(source, it => walkableGrid[it] == target, it => Next(it, unlockedDoors))!;
         Perf.Stop("FindTargetAndCombine.Path");
         if (loop.Any(it => walkableGrid[it] == Cell.ToDoor(walkableGrid[source]))) {
             return null;
@@ -456,7 +457,8 @@ class Facility : IGame<GhostState> {
         // todo: refactor
         if (pathsToTarget.Count > 0) {
             int length = pathsToTarget.First().Count;
-            Func<Point, IEnumerable<Point>> next = it => Next(it, state);
+            var unlockedDoors = UnlockedDoors(state);
+            Func<Point, IEnumerable<Point>> next = it => Next(it, unlockedDoors);
             // #21 validator barely passes, choose both shortest paths instead?
             var nextShortest = allPaths.Where(it => it.Count == length + 1)
                     .OrderBy(it => Pathfinding<Point>.Shortest(it[^2].Point, it[^1].Point, next)!.Count);
