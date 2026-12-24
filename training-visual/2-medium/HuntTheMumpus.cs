@@ -25,10 +25,33 @@ class Game {
 
     public string RoundAction() {
         int currentRoom = int.Clamp(int.Parse(Console.ReadLine()!), 0, rooms.Length);
-        visited.Add(currentRoom);
         int[] adjacentRooms = [.. Console.ReadLine()!.Split(' ').Select(int.Parse)];
         var adjacentHazards = ReadAdjacentHazards();
         var room = rooms[currentRoom];
+        Visit(room, adjacentRooms, adjacentHazards);
+        return NextAction(room);
+    }
+
+    static List<Hazard> ReadAdjacentHazards() {
+        const string isAround = "1";
+        string[] adjacentHazards = Console.ReadLine()!.Split(' ');
+        List<Hazard> hazards = [];
+        if (adjacentHazards[0] == isAround) {
+            hazards.Add(Hazard.Bats);
+        }
+        if (adjacentHazards[1] == isAround) {
+            hazards.Add(Hazard.Shaft);
+        }
+        if (adjacentHazards[2] == isAround) {
+            hazards.Add(Hazard.Mumpus);
+        }
+        return hazards;
+    }
+
+    void Visit(Room room, int[] adjacentRooms, List<Hazard> adjacentHazards) {
+        if (!visited.Add(room.Id)) {
+            return;
+        }
         if (room.Neighbors.Count == 0) {
             foreach (int adjacentRoom in adjacentRooms) {
                 room.Neighbors.Add(adjacentRoom);
@@ -52,23 +75,6 @@ class Game {
                 }
             }
         }
-        return NextAction(room);
-    }
-
-    static List<Hazard> ReadAdjacentHazards() {
-        const string isAround = "1";
-        string[] adjacentHazards = Console.ReadLine()!.Split(' ');
-        List<Hazard> hazards = [];
-        if (adjacentHazards[0] == isAround) {
-            hazards.Add(Hazard.Bats);
-        }
-        if (adjacentHazards[1] == isAround) {
-            hazards.Add(Hazard.Shaft);
-        }
-        if (adjacentHazards[2] == isAround) {
-            hazards.Add(Hazard.Mumpus);
-        }
-        return hazards;
     }
 
     string NextAction(Room currentRoom) {
