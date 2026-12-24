@@ -3,11 +3,11 @@ using System.Collections.Generic;
 using System.Linq;
 
 // https://www.codingame.com/training/easy/simple-diff-tool
-string type = Debug.ReadLine()!;
-int linesOriginal = Math.Clamp(int.Parse(Debug.ReadLine()!), 0, 20);
-List<string> original = [.. Enumerable.Range(0, linesOriginal).Select(_ => Debug.ReadLine()!)];
-int linesRevised = Math.Clamp(int.Parse(Debug.ReadLine()!), 0, 20);
-List<string> revised = [.. Enumerable.Range(0, linesRevised).Select(_ => Debug.ReadLine()!)];
+string type = Console.ReadLine()!;
+int linesOriginal = Math.Clamp(int.Parse(Console.ReadLine()!), 0, 20);
+List<string> original = [.. Enumerable.Range(0, linesOriginal).Select(_ => Console.ReadLine()!)];
+int linesRevised = Math.Clamp(int.Parse(Console.ReadLine()!), 0, 20);
+List<string> revised = [.. Enumerable.Range(0, linesRevised).Select(_ => Console.ReadLine()!)];
 var differences = DiffTool.Compare(original, revised, type == "BY_NUMBER");
 if (differences.Count == 0) {
     Console.WriteLine("No Diffs");
@@ -50,28 +50,5 @@ static class DiffTool {
         differences.AddRange(revised.Where((_, i) => !matches.revised.Contains(i)).Select(line => $"ADD: {line}"));
         differences.Sort(string.CompareOrdinal);
         return differences;
-    }
-}
-
-static class Debug {
-    const int TAB_LENGTH = 2;
-
-    public static bool Enabled { get; set; } = true;
-
-    /// Reads the line from Console and also writes it to Console.Error
-    public static string? ReadLine() {
-        string? line = Console.ReadLine();
-        Console.Error.WriteLine(line);
-        return line;
-    }
-
-    public static void Log(object? line = null, int tab = 0, ConsoleColor? color = null) {
-        if (!Enabled) {
-            return;
-        }
-        Console.ForegroundColor = color ?? ConsoleColor.Red;
-        var padding = new string(' ', tab * TAB_LENGTH);
-        Console.Error.WriteLine($"{padding}{line}");
-        Console.ResetColor();
     }
 }
