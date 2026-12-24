@@ -60,7 +60,7 @@ class Game {
         string[] adjacentHazards = Console.ReadLine()!.Split(' ');
         List<Hazard> hazards = [];
         if (adjacentHazards[0] == isAround) {
-            hazards.Add(Hazard.Bets);
+            hazards.Add(Hazard.Bats);
         }
         if (adjacentHazards[1] == isAround) {
             hazards.Add(Hazard.Shaft);
@@ -129,7 +129,7 @@ record Room(int Id, HashSet<int> Neighbors) {
 }
 
 enum Hazard {
-    Bets,
+    Bats,
     Shaft,
     Mumpus
 }
