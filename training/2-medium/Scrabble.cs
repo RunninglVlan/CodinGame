@@ -39,12 +39,23 @@ class Scrabble {
     public string BestWord(string letters) {
         (string word, int score) best = ("", 0);
         foreach (string word in dictionary) {
-            int score = word.Sum(it => LETTER_POINTS[it]);
+            int score = Score(word, [.. letters]);
             if (score > best.score) {
                 best = (word, score);
             }
         }
         return best.word;
+    }
+
+    static int Score(string word, List<char> letters) {
+        var score = 0;
+        foreach (char letter in word) {
+            score += LETTER_POINTS[letter];
+            if (!letters.Remove(letter)) {
+                return 0;
+            }
+        }
+        return score;
     }
 }
 
