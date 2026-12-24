@@ -51,7 +51,7 @@ class Game {
             }
         }
         // MOVE roomId | SHOOT roomId
-        Console.WriteLine($"MOVE {NextRoom(room)}");
+        Console.WriteLine($"MOVE {NextRoom(currentRoom)}");
     }
 
     static List<Hazard> ReadAdjacentHazards() {
@@ -70,17 +70,14 @@ class Game {
         return hazards;
     }
 
-    int NextRoom(Room currentRoom) {
+    int NextRoom(int currentRoom) {
         int nextRoom = toVisit.FirstOrDefault(it => !visited.Contains(it), -1);
         if (nextRoom == -1) {
             foreach (var room in rooms) {
                 Debug.Log($"{room.Id}, {string.Join(", ", room.Hazards ?? [])}");
             }
         }
-        if (currentRoom.Neighbors.Contains(nextRoom)) {
-            return nextRoom;
-        }
-        var path = Pathfinding<int>.Shortest(currentRoom.Id, nextRoom, Next)!;
+        var path = Pathfinding<int>.Shortest(currentRoom, nextRoom, Next)!;
         return path[1];
     }
 
