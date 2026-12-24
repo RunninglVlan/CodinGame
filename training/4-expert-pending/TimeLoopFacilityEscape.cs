@@ -131,6 +131,8 @@ class Facility : IGame<GhostState> {
     readonly Dictionary<Point, char> walkableGrid = [];
     readonly Dictionary<char, Node> graph = [];
     Point start, exit;
+    readonly Dictionary<(string, char), List<Point>?> pathsFromStart = [];
+    readonly Dictionary<(Point, string, char), List<Point>> pathsFromSource = [];
     readonly Dictionary<char, List<List<Node>>> pathsToTargets = [];
 
     public Facility(int width, int height, int maxLoops) {
@@ -352,11 +354,16 @@ class Facility : IGame<GhostState> {
         char target = state.Targets[index];
         Debug.Log($"searching {target} (depth {depth})", depth);
         Perf.Start("FindTarget.Path");
-        var loop = Pathfinding<Point>.Shortest(start, it => walkableGrid[it] == target, it => Next(it, state));
+        string unlockedDoors = string.Concat(UnlockedDoors(state));
+        if (!pathsFromStart.TryGetValue((unlockedDoors, target), out var loop)) {
+            loop = Pathfinding<Point>.Shortest(start, it => walkableGrid[it] == target, it => Next(it, state));
+            pathsFromStart[(unlockedDoors, target)] = loop;
+        }
         Perf.Stop("FindTarget.Path");
         if (loop == null) {
             return null;
         }
+        loop = [.. loop];
         var copy = state.Copy();
         Debug.Log($"found {target} using {GhostState.Actions(loop)} (depth {depth})", depth + 1, ConsoleColor.Blue);
         if (!AddLoop(copy, loop)) {
@@ -373,7 +380,11 @@ class Facility : IGame<GhostState> {
         var source = state.Loops.Last().Last();
         char target = state.Targets[index];
         Perf.Start("FindTargetAndCombine.Path");
-        var loop = Pathfinding<Point>.Shortest(source, it => walkableGrid[it] == target, it => Next(it, state))!;
+        string unlockedDoors = string.Concat(UnlockedDoors(state));
+        if (!pathsFromSource.TryGetValue((source, unlockedDoors, target), out var loop)) {
+            loop = Pathfinding<Point>.Shortest(source, it => walkableGrid[it] == target, it => Next(it, state))!;
+            pathsFromSource[(source, unlockedDoors, target)] = loop;
+        }
         Perf.Stop("FindTargetAndCombine.Path");
         if (loop.Any(it => walkableGrid[it] == Cell.ToDoor(walkableGrid[source]))) {
             return null;
