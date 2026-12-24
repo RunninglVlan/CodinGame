@@ -18,7 +18,7 @@ class Game {
     public void Init() {
         string[] inputs = Console.ReadLine()!.Split(' ');
         int roomCount = int.Clamp(int.Parse(inputs[0]), 8, 30);
-        rooms = [.. Enumerable.Range(0, roomCount).Select(_ => new Room([]))];
+        rooms = [.. Enumerable.Range(0, roomCount).Select(id => new Room(id, []))];
         bats = int.Clamp(int.Parse(inputs[1]), 0, 11);
         shafts = int.Clamp(int.Parse(inputs[2]), 0, 6);
     }
@@ -46,7 +46,7 @@ class Game {
             }
         }
         // MOVE roomId | SHOOT roomId
-        Console.WriteLine($"MOVE {NextRoom()}");
+        Console.WriteLine($"MOVE {NextRoom(room)}");
     }
 
     static RoomState ReadAdjacentState() {
@@ -65,12 +65,22 @@ class Game {
         return state;
     }
 
-    int NextRoom() {
-        return toVisit.First(it => !visited.Contains(it));
+    int NextRoom(Room currentRoom) {
+        int nextRoom = toVisit.First(it => !visited.Contains(it));
+        if (currentRoom.Neighbors.Contains(nextRoom)) {
+            return nextRoom;
+        }
+        var path = Pathfinding<int>.Shortest(currentRoom.Id, nextRoom, Next)!;
+        return path[1];
     }
+
+    IEnumerable<int> Next(int current) => rooms[current]
+            .Neighbors.Select(id => rooms[id])
+            .Where(it => it.State == RoomState.Safe)
+            .Select(it => it.Id);
 }
 
-record Room(List<int> Neighbors) {
+record Room(int Id, HashSet<int> Neighbors) {
     public RoomState State { get; set; }
 }
 
@@ -82,4 +92,40 @@ enum RoomState {
     MaybeShaft = 0b_0100,
     MaybeMumpus = 0b_1000,
     Hazard = MaybeBets | MaybeShaft | MaybeMumpus
+}
+
+static class Pathfinding<T> where T : IEquatable<T> {
+    /// BFS to end
+    public static List<T>? Shortest(T start, T end, Func<T, IEnumerable<T>> getNext) {
+        Dictionary<T, T> parents = [];
+        Queue<T> queue = [];
+        HashSet<T> visited = [];
+        queue.Enqueue(start);
+        visited.Add(start);
+        while (queue.TryDequeue(out var current)) {
+            if (current.Equals(end)) {
+                return Reconstruct(parents, start, current);
+            }
+            foreach (var next in getNext(current)) {
+                if (!visited.Add(next)) {
+                    continue;
+                }
+                queue.Enqueue(next);
+                parents[next] = current;
+            }
+        }
+        return null;
+    }
+
+    static List<T> Reconstruct(Dictionary<T, T> parents, T start, T end) {
+        var path = new List<T>();
+        var current = end;
+        while (!current.Equals(start)) {
+            path.Add(current);
+            current = parents[current];
+        }
+        path.Add(start);
+        path.Reverse();
+        return path;
+    }
 }
