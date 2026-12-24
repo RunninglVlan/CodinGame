@@ -8,10 +8,15 @@ int linesOriginal = Math.Clamp(int.Parse(Debug.ReadLine()!), 0, 20);
 List<string> original = [.. Enumerable.Range(0, linesOriginal).Select(_ => Debug.ReadLine()!)];
 int linesRevised = Math.Clamp(int.Parse(Debug.ReadLine()!), 0, 20);
 List<string> revised = [.. Enumerable.Range(0, linesRevised).Select(_ => Debug.ReadLine()!)];
-DiffTool.Compare(original, revised, type == "BY_NUMBER");
+var differences = DiffTool.Compare(original, revised, type == "BY_NUMBER");
+if (differences.Count == 0) {
+    Console.WriteLine("No Diffs");
+} else {
+    differences.ForEach(Console.WriteLine);
+}
 
 static class DiffTool {
-    public static void Compare(List<string> original, List<string> revised, bool byNumber) {
+    public static List<string> Compare(List<string> original, List<string> revised, bool byNumber) {
         List<string> differences = [];
         if (byNumber) {
             for (int i = revised.Count - 1; i >= 0; i--) {
@@ -36,9 +41,8 @@ static class DiffTool {
         }
         differences.AddRange(original.Select(line => $"DELETE: {line}"));
         differences.AddRange(revised.Select(line => $"ADD: {line}"));
-        foreach (string difference in differences.OrderBy(it => it, StringComparer.OrdinalIgnoreCase)) {
-            Console.WriteLine(difference);
-        }
+        differences.Sort(string.CompareOrdinal);
+        return differences;
     }
 }
 
