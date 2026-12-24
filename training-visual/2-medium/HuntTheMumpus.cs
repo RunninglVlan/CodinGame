@@ -47,7 +47,9 @@ class Game {
         } else {
             foreach (int adjacentRoom in adjacentRooms) {
                 rooms[adjacentRoom].SetSafe();
-                toVisit.Add(adjacentRoom);
+                if (toVisit.Add(adjacentRoom)) {
+                    Debug.Log($"toVisit: {adjacentRoom}");
+                }
             }
         }
         return NextAction(room);
@@ -93,11 +95,12 @@ class Game {
             nextRoom = nextRoomToVisit;
             return true;
         }
+        Debug.Log("visited rooms");
         foreach (var room in rooms) {
-            Debug.Log("visited rooms");
             Debug.Log($"{room.Id}, {(room.Hazards == null ? "null" : string.Join(", ", room.Hazards))}", 1);
             if (room.Hazards?.Count == 1 && room.Hazards.First().Value == 1) {
                 toVisit.Add(room.Id);
+                Debug.Log("is least hazardous", 2);
             }
         }
         nextRoom = NextToVisit();
