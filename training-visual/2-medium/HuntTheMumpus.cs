@@ -6,7 +6,7 @@ using System.Linq;
 var game = new Game();
 game.Init();
 while (true) {
-    game.Round();
+    Console.WriteLine(game.RoundAction());
 }
 
 class Game {
@@ -23,7 +23,7 @@ class Game {
         shafts = int.Clamp(int.Parse(inputs[2]), 0, 6);
     }
 
-    public void Round() {
+    public string RoundAction() {
         int currentRoom = int.Clamp(int.Parse(Console.ReadLine()!), 0, rooms.Length);
         visited.Add(currentRoom);
         int[] adjacentRooms = [.. Console.ReadLine()!.Split(' ').Select(int.Parse)];
@@ -50,8 +50,7 @@ class Game {
                 toVisit.Add(adjacentRoom);
             }
         }
-        // MOVE roomId | SHOOT roomId
-        Console.WriteLine($"MOVE {NextRoom(currentRoom)}");
+        return NextAction(room);
     }
 
     static List<Hazard> ReadAdjacentHazards() {
@@ -70,15 +69,26 @@ class Game {
         return hazards;
     }
 
-    int NextRoom(int currentRoom) {
+    string NextAction(Room currentRoom) {
+        if (TryNextRoom(currentRoom.Id, out int next)) {
+            return $"MOVE {next}";
+        }
+        var mumpusRoom = rooms.OrderByDescending(it => it.Hazards?.GetValueOrDefault(Hazard.Mumpus) ?? 0).First();
+        return $"SHOOT {mumpusRoom.Id}";
+    }
+
+    bool TryNextRoom(int current, out int next) {
         int nextRoom = toVisit.FirstOrDefault(it => !visited.Contains(it), -1);
         if (nextRoom == -1) {
             foreach (var room in rooms) {
                 Debug.Log($"{room.Id}, {string.Join(", ", room.Hazards ?? [])}");
             }
+            next = 0;
+            return false;
         }
-        var path = Pathfinding<int>.Shortest(currentRoom, nextRoom, Next)!;
-        return path[1];
+        var path = Pathfinding<int>.Shortest(current, nextRoom, Next)!;
+        next = path[1];
+        return true;
     }
 
     IEnumerable<int> Next(int current) => rooms[current]
