@@ -12,6 +12,8 @@ while (true) {
 class Game {
     Room[] rooms = null!;
     int bats, shafts;
+    readonly HashSet<int> toVisit = [];
+    readonly HashSet<int> visited = [];
 
     public void Init() {
         string[] inputs = Console.ReadLine()!.Split(' ');
@@ -23,10 +25,28 @@ class Game {
 
     public void Round() {
         int currentRoom = int.Clamp(int.Parse(Console.ReadLine()!), 0, rooms.Length);
+        visited.Add(currentRoom);
+        var room = rooms[currentRoom];
         int[] adjacentRooms = [.. Console.ReadLine()!.Split(' ').Select(int.Parse)];
         var adjacentRoomState = ReadAdjacentState();
+        if (room.Neighbors.Count == 0) {
+            foreach (int adjacentRoom in adjacentRooms) {
+                room.Neighbors.Add(adjacentRoom);
+            }
+            room.State = RoomState.Safe;
+        }
+        if (adjacentRoomState == RoomState.Hazard) {
+            foreach (int adjacentRoom in adjacentRooms) {
+                rooms[adjacentRoom].State |= adjacentRoomState;
+            }
+        } else {
+            foreach (int adjacentRoom in adjacentRooms) {
+                rooms[adjacentRoom].State = RoomState.Safe;
+                toVisit.Add(adjacentRoom);
+            }
+        }
         // MOVE roomId | SHOOT roomId
-        Console.WriteLine("MOVE " + adjacentRooms.First());
+        Console.WriteLine($"MOVE {NextRoom()}");
     }
 
     static RoomState ReadAdjacentState() {
@@ -43,6 +63,10 @@ class Game {
             state |= RoomState.MaybeMumpus;
         }
         return state;
+    }
+
+    int NextRoom() {
+        return toVisit.First(it => !visited.Contains(it));
     }
 }
 
