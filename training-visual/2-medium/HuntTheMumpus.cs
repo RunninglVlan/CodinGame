@@ -107,8 +107,8 @@ class Game {
             Debug.Log($"{room.Id}, {room.HazardProbability}, {roomHazards}", 1);
         }
         int leastHazardousRoom = rooms
-                .Where(it => !visited.Contains(it.Id) && it.HazardProbability < .5f)
-                .Where(it => !it.Hazards?.ContainsKey(Hazard.Mumpus) ?? true)
+                .Where(it => !visited.Contains(it.Id) && it.Hazards != null)
+                .Where(it => !it.Hazards!.Values.Any(v => v is 2 or 3) && !it.Hazards.ContainsKey(Hazard.Mumpus))
                 .OrderBy(it => it.HazardProbability)
                 .Select(it => it.Id)
                 .FirstOrDefault(-1);
