@@ -14,7 +14,7 @@ static class DiffTool {
     const string BY_NUMBER = "BY_NUMBER";
 
     public static void Compare(List<string> original, List<string> revised, string type) {
-        List<(string, string)> changed = [];
+        List<string> differences = [];
         if (type == BY_NUMBER) {
             for (int i = revised.Count - 1; i >= 0; i--) {
                 if (i > original.Count - 1) {
@@ -23,7 +23,7 @@ static class DiffTool {
                 string originalLine = original[i];
                 string revisedLine = revised[i];
                 if (originalLine != revisedLine) {
-                    changed.Add((originalLine, revisedLine));
+                    differences.Add($"CHANGE: {originalLine} ---> {revisedLine}");
                 }
                 original.RemoveAt(i);
                 revised.RemoveAt(i);
@@ -36,14 +36,10 @@ static class DiffTool {
                 }
             }
         }
-        foreach (string line in original) {
-            Console.WriteLine($"DELETE: {line}");
-        }
-        foreach (string line in revised) {
-            Console.WriteLine($"ADD: {line}");
-        }
-        foreach ((string originalLine, string revisedLine) in changed) {
-            Console.WriteLine($"CHANGE: {originalLine} ---> {revisedLine}");
+        differences.AddRange(original.Select(line => $"DELETE: {line}"));
+        differences.AddRange(revised.Select(line => $"ADD: {line}"));
+        foreach (string difference in differences.OrderBy(it => it, StringComparer.OrdinalIgnoreCase)) {
+            Console.WriteLine(difference);
         }
     }
 }
