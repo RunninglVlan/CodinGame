@@ -67,6 +67,9 @@ class Game {
                     adjacentRoom.IncreaseHazard(hazard);
                 }
             }
+            if (rooms.Count(it => it.HazardProbability > 0) == bats + shafts + 1) {
+                MarkRemainingRooms();
+            }
         } else {
             foreach (int adjacentRoom in adjacentRooms) {
                 rooms[adjacentRoom].SetSafe();
@@ -74,6 +77,21 @@ class Game {
                     Debug.Log($"toVisit: {adjacentRoom}");
                 }
             }
+        }
+    }
+
+    // todo: remove if it remains unused
+    void MarkRemainingRooms() {
+        return;
+        Debug.Log("yolo rooms");
+        foreach (var room in rooms) {
+            string roomHazards = room.Hazards == null ? "null" : string.Join(", ", room.Hazards);
+            Debug.Log($"{room.Id}, {room.HazardProbability}, {roomHazards}", 1);
+        }
+        foreach (var room in rooms.Where(it => it.Hazards!.ContainsValue(2))) {
+            var hazard = room.Hazards!.First(it => it.Value == 2).Key;
+            room.Hazards = [];
+            room.Hazards[hazard] = 3;
         }
     }
 
@@ -128,7 +146,7 @@ class Game {
 }
 
 record Room(int Id, HashSet<int> Neighbors) {
-    public Dictionary<Hazard, int>? Hazards { get; private set; }
+    public Dictionary<Hazard, int>? Hazards { get; set; }
 
     public float HazardProbability {
         get {
