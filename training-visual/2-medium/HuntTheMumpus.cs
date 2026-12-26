@@ -11,7 +11,7 @@ while (true) {
 }
 
 class Game {
-    Room[] rooms = null!;
+    List<Room> rooms = null!;
     int bats, shafts;
     readonly HashSet<int> toVisit = [];
     readonly HashSet<int> visited = [];
@@ -26,7 +26,7 @@ class Game {
     }
 
     public string RoundAction() {
-        int currentRoom = int.Clamp(int.Parse(Console.ReadLine()!), 0, rooms.Length);
+        int currentRoom = int.Clamp(int.Parse(Console.ReadLine()!), 0, rooms.Count);
         List<Room> adjacentRooms = [.. Console.ReadLine()!.Split(' ').Select(int.Parse).Select(id => rooms[id])];
         var adjacentHazards = ReadAdjacentHazards();
         var room = rooms[currentRoom];
@@ -181,12 +181,10 @@ class Game {
             yield return nextRoom;
         }
         Debug.Log("unexplored rooms with clues");
-        foreach (var room in rooms.Where(it => !visited.Contains(it.Id) && it.HazardClues.Count > 0)) {
+        var unexploredRooms = rooms.Where(it => !visited.Contains(it.Id) && it.HazardClues.Count > 0).ToList();
+        foreach (var room in unexploredRooms) {
             Debug.Log(room, 1);
         }
-        var unexploredRooms = rooms
-                .Where(it => !visited.Contains(it.Id) && it.HazardClues.Count > 0)
-                .ToList();
         var batRoom = LikeliestRoomWith(Hazard.Bats, unexploredRooms);
         if (batRoom != null) {
             Debug.Log($"found bat room: {batRoom}");
