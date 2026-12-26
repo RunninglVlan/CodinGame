@@ -79,7 +79,6 @@ class Game {
         }
     }
 
-    [SuppressMessage("ReSharper", "InvertIf")]
     void AddHazardClues(int hazardSource, List<Room> adjacentRooms, List<Hazard> adjacentHazards) {
         foreach (var adjacentRoom in adjacentRooms) {
             if (adjacentRoom.IsSafe) {
@@ -89,20 +88,33 @@ class Game {
                 adjacentRoom.AddClue(hazard, hazardSource);
             }
         }
-        if (TryFindRoomWith(Hazard.Shaft, adjacentRooms, 3, out _)
-                || shafts == 1 && TryFindRoomWith(Hazard.Shaft, adjacentRooms, 2, out _)) {
+        if (TryConfirmHazard(Hazard.Shaft, adjacentRooms, shafts == 1, out _)) {
             shafts--;
         }
-        if (TryFindRoomWith(Hazard.Bats, adjacentRooms, 2, out var batRoom)) {
+        if (TryConfirmHazard(Hazard.Bats, adjacentRooms, true, out var batRoom)) {
             batRooms.Add(batRoom.Id);
         }
     }
 
-    bool TryFindRoomWith(Hazard hazard, List<Room> adjacentRooms, int clues, [MaybeNullWhen(false)] out Room hazardRoom) {
-        hazardRoom = LikeliestRoomWith(hazard, adjacentRooms, clues);
-        if (hazardRoom == null) {
-            return false;
+    [SuppressMessage("ReSharper", "InvertIf")]
+    bool TryConfirmHazard(Hazard hazard, List<Room> adjacentRooms, bool twoCluesCondition,
+            [MaybeNullWhen(false)] out Room hazardRoom) {
+        hazardRoom = LikeliestRoomWith(hazard, adjacentRooms, 3);
+        if (hazardRoom != null) {
+            Confirm(hazard, hazardRoom, adjacentRooms);
+            return true;
         }
+        if (twoCluesCondition) {
+            hazardRoom = LikeliestRoomWith(hazard, adjacentRooms, 2);
+            if (hazardRoom != null) {
+                Confirm(hazard, hazardRoom, adjacentRooms);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    void Confirm(Hazard hazard, Room hazardRoom, List<Room> adjacentRooms) {
         foreach (var clueSource in hazardRoom.HazardClues[hazard].Select(id => rooms[id])) {
             foreach (var room in clueSource.Neighbors.Select(id => rooms[id])) {
                 if (room.Id == hazardRoom.Id) {
@@ -116,10 +128,19 @@ class Game {
                 Debug.Log($"TryFindRoomWith: toVisit: {adjacentRoom.Id}");
             }
         }
-        return true;
     }
 
-    static Room? LikeliestRoomWith(Hazard hazard, List<Room> candidates, int clues = 2) {
+    static Room? LikeliestRoomWith(Hazard hazard, List<Room> candidates) {
+        for (var clues = 3; clues >= 2; clues--) {
+            var room = LikeliestRoomWith(hazard, candidates, clues);
+            if (room != null) {
+                return room;
+            }
+        }
+        return null;
+    }
+
+    static Room? LikeliestRoomWith(Hazard hazard, List<Room> candidates, int clues) {
         return candidates.FirstOrDefault(room => {
             if (!room.HazardClues.TryGetValue(hazard, out var sources) || sources.Count < clues) {
                 return false;
