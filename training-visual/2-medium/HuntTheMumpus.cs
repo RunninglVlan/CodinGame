@@ -79,6 +79,7 @@ class Game {
         }
     }
 
+    [SuppressMessage("ReSharper", "InvertIf")]
     void AddHazardClues(int hazardSource, List<Room> adjacentRooms, List<Hazard> adjacentHazards) {
         foreach (var adjacentRoom in adjacentRooms) {
             if (adjacentRoom.IsSafe) {
@@ -88,16 +89,17 @@ class Game {
                 adjacentRoom.AddClue(hazard, hazardSource);
             }
         }
-        if (shafts == 1 && TryFindRoomWith(Hazard.Shaft, adjacentRooms, out _)) {
+        if (TryFindRoomWith(Hazard.Shaft, adjacentRooms, 3, out _)
+                || shafts == 1 && TryFindRoomWith(Hazard.Shaft, adjacentRooms, 2, out _)) {
             shafts--;
         }
-        if (TryFindRoomWith(Hazard.Bats, adjacentRooms, out var batRoom)) {
+        if (TryFindRoomWith(Hazard.Bats, adjacentRooms, 2, out var batRoom)) {
             batRooms.Add(batRoom.Id);
         }
     }
 
-    bool TryFindRoomWith(Hazard hazard, List<Room> adjacentRooms, [MaybeNullWhen(false)] out Room hazardRoom) {
-        hazardRoom = LikeliestRoomWith(hazard, adjacentRooms);
+    bool TryFindRoomWith(Hazard hazard, List<Room> adjacentRooms, int clues, [MaybeNullWhen(false)] out Room hazardRoom) {
+        hazardRoom = LikeliestRoomWith(hazard, adjacentRooms, clues);
         if (hazardRoom == null) {
             return false;
         }
@@ -117,18 +119,18 @@ class Game {
         return true;
     }
 
-    static Room? LikeliestRoomWith(Hazard hazard, IEnumerable<Room> candidates) {
+    static Room? LikeliestRoomWith(Hazard hazard, IEnumerable<Room> candidates, int clues = 2) {
         return candidates.FirstOrDefault(room => {
             if (!room.HazardClues.ContainsKey(hazard)) {
                 return false;
             }
             foreach (var (clueHazard, sources) in room.HazardClues) {
                 if (clueHazard == hazard) {
-                    if (sources.Count < 2) {
+                    if (sources.Count < clues) {
                         return false;
                     }
                 } else {
-                    if (sources.Count >= 2) {
+                    if (sources.Count >= clues) {
                         return false;
                     }
                 }
@@ -165,26 +167,25 @@ class Game {
     }
 
     IEnumerable<int> NextRoomsToVisit() {
-        int nextRoomToVisit = toVisit.FirstOrDefault(it => !visited.Contains(it), -1);
-        if (nextRoomToVisit != -1) {
-            yield return nextRoomToVisit;
+        foreach (int nextRoom in toVisit.Where(it => !visited.Contains(it))) {
+            yield return nextRoom;
         }
         Debug.Log("unexplored rooms with clues");
         foreach (var room in rooms.Where(it => !visited.Contains(it.Id) && it.HazardClues.Count > 0)) {
             Debug.Log(room, 1);
         }
-        var unexploredRoomsWithoutMumpus = rooms
+        var unexploredRooms = rooms
                 .Where(it => !visited.Contains(it.Id) && it.HazardClues.Count > 0)
-                .Where(it => !it.HazardClues.ContainsKey(Hazard.Mumpus))
                 .ToArray();
-        var batRoom = LikeliestRoomWith(Hazard.Bats, unexploredRoomsWithoutMumpus);
+        var batRoom = LikeliestRoomWith(Hazard.Bats, unexploredRooms);
         if (batRoom != null) {
             Debug.Log($"found bat room: {batRoom}");
             yield return batRoom.Id;
         }
-        var leastHazardousRooms = unexploredRoomsWithoutMumpus
+        var leastHazardousRooms = unexploredRooms
                 .Where(it => !it.HazardClues.Values.Any(sources => sources.Count is 2 or 3))
                 .OrderBy(it => it.HazardProbability)
+                .ThenBy(it => it.HazardClues.ContainsKey(Hazard.Mumpus))
                 .Select(it => it.Id);
         foreach (int leastHazardousRoom in leastHazardousRooms) {
             yield return leastHazardousRoom;
