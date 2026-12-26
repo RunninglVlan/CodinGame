@@ -145,7 +145,11 @@ class Game {
 
 record Room(int Id, HashSet<int> Neighbors) {
     public Dictionary<Hazard, int> Hazards { get; set; } = [];
-    public float HazardProbability => Hazards.Count == 0 ? 0 : Hazards.Max(it => it.Value / 3f / Hazards.Count);
+
+    public float HazardProbability => Hazards.Count == 0
+            ? 0
+            : Hazards.Max(it => (float)it.Value / Enum.GetValues<Hazard>().Length / Hazards.Count);
+
     public bool IsSafe { get; set; }
 
     public void Increase(Hazard hazard) {
