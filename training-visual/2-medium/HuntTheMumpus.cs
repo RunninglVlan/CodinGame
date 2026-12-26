@@ -73,7 +73,7 @@ class Game {
             foreach (int adjacentRoom in adjacentRooms.Select(it => it.Id)) {
                 rooms[adjacentRoom].IsSafe = true;
                 if (toVisit.Add(adjacentRoom)) {
-                    Debug.Log($"toVisit: {adjacentRoom}");
+                    Debug.Log($"Visit: toVisit: {adjacentRoom}");
                 }
             }
         }
@@ -111,7 +111,7 @@ class Game {
         }
         foreach (var adjacentRoom in adjacentRooms.Where(it => it.HazardClues.Count == 0)) {
             if (toVisit.Add(adjacentRoom.Id)) {
-                Debug.Log($"toVisit: {adjacentRoom.Id}");
+                Debug.Log($"TryFindRoomWith: toVisit: {adjacentRoom.Id}");
             }
         }
         return true;
@@ -151,7 +151,7 @@ class Game {
                 continue;
             }
             if (toVisit.Add(nextRoom)) {
-                Debug.Log($"toVisit: {nextRoom}");
+                Debug.Log($"TryMove: toVisit: {nextRoom}");
             }
             next = path[1];
             return true;
