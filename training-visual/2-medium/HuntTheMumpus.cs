@@ -29,7 +29,11 @@ class Game {
         var adjacentHazards = ReadAdjacentHazards();
         var room = rooms[currentRoom];
         Visit(room, adjacentRooms, adjacentHazards);
-        return NextAction(room);
+        var mumpusRoom = LikeliestRoomWith(Hazard.Mumpus, adjacentRooms);
+        if (mumpusRoom == null && TryNextRoom(currentRoom, out int next)) {
+            return $"MOVE {next}";
+        }
+        return $"SHOOT {mumpusRoom!.Id}";
     }
 
     static List<Hazard> ReadAdjacentHazards() {
@@ -79,15 +83,24 @@ class Game {
         }
     }
 
-    string NextAction(Room currentRoom) {
-        if (TryNextRoom(currentRoom.Id, out int next)) {
-            return $"MOVE {next}";
-        }
-        var mumpusRoom = rooms
-                .Where(it => it.HazardClues.ContainsKey(Hazard.Mumpus))
-                .OrderByDescending(it => it.HazardClues[Hazard.Mumpus].Count)
-                .First();
-        return $"SHOOT {mumpusRoom.Id}";
+    static Room? LikeliestRoomWith(Hazard hazard, IEnumerable<Room> candidates) {
+        return candidates.FirstOrDefault(room => {
+            if (!room.HazardClues.ContainsKey(hazard)) {
+                return false;
+            }
+            foreach (var (clueHazard, sources) in room.HazardClues) {
+                if (clueHazard == hazard) {
+                    if (sources.Count < 2) {
+                        return false;
+                    }
+                } else {
+                    if (sources.Count >= 2) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        });
     }
 
     bool TryNextRoom(int current, out int next) {
