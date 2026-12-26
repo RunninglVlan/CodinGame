@@ -184,8 +184,8 @@ class Game {
         }
         var leastHazardousRooms = unexploredRooms
                 .Where(it => !it.HazardClues.Values.Any(sources => sources.Count is 2 or 3))
-                .OrderBy(it => it.HazardProbability)
-                .ThenBy(it => it.HazardClues.ContainsKey(Hazard.Mumpus))
+                .OrderBy(it => it.HazardClues.ContainsKey(Hazard.Mumpus))
+                .ThenBy(it => it.HazardProbability)
                 .Select(it => it.Id);
         foreach (int leastHazardousRoom in leastHazardousRooms) {
             yield return leastHazardousRoom;
