@@ -48,6 +48,7 @@ class Game {
         return hazards;
     }
 
+    // todo: refactor
     void Visit(Room room, int[] adjacentRooms, List<Hazard> adjacentHazards) {
         if (!visited.Add(room.Id)) {
             return;
@@ -64,7 +65,10 @@ class Game {
                     continue;
                 }
                 foreach (var hazard in adjacentHazards) {
-                    adjacentRoom.Increase(hazard);
+                    if (!adjacentRoom.HazardClues.TryGetValue(hazard, out var sources)) {
+                        adjacentRoom.HazardClues[hazard] = sources = [];
+                    }
+                    sources.Add(room.Id);
                 }
             }
             if (rooms.Count(it => it.HazardProbability > 0) == bats + shafts + 1) {
@@ -85,20 +89,23 @@ class Game {
         return;
         Debug.Log("yolo rooms");
         foreach (var room in rooms) {
-            Debug.Log($"{room.Id}, {room.HazardProbability}, {string.Join(", ", room.Hazards)}", 1);
+            Debug.Log(room, 1);
         }
-        foreach (var room in rooms.Where(it => it.Hazards!.ContainsValue(2))) {
-            var hazard = room.Hazards!.First(it => it.Value == 2).Key;
-            room.Hazards = [];
-            room.Hazards[hazard] = 3;
-        }
+        // foreach (var room in rooms.Where(it => it.Hazards!.ContainsValue(2))) {
+        //     var hazard = room.Hazards!.First(it => it.Value == 2).Key;
+        //     room.Hazards = [];
+        //     room.Hazards[hazard] = 3;
+        // }
     }
 
     string NextAction(Room currentRoom) {
         if (TryNextRoom(currentRoom.Id, out int next)) {
             return $"MOVE {next}";
         }
-        var mumpusRoom = rooms.OrderByDescending(it => it.Hazards.GetValueOrDefault(Hazard.Mumpus)).First();
+        var mumpusRoom = rooms
+                .Where(it => it.HazardClues.ContainsKey(Hazard.Mumpus))
+                .OrderByDescending(it => it.HazardClues[Hazard.Mumpus].Count)
+                .First();
         return $"SHOOT {mumpusRoom.Id}";
     }
 
@@ -120,11 +127,12 @@ class Game {
         }
         Debug.Log("rooms");
         foreach (var room in rooms) {
-            Debug.Log($"{room.Id}, {room.HazardProbability}, {string.Join(", ", room.Hazards)}", 1);
+            Debug.Log(room, 1);
         }
         int leastHazardousRoom = rooms
-                .Where(it => !visited.Contains(it.Id) && it.Hazards.Count > 0)
-                .Where(it => !it.Hazards.Values.Any(v => v is 2 or 3) && !it.Hazards.ContainsKey(Hazard.Mumpus))
+                .Where(it => !visited.Contains(it.Id) && it.HazardClues.Count > 0)
+                .Where(it => !it.HazardClues.Values.Any(sources => sources.Count is 2 or 3))
+                .Where(it => !it.HazardClues.ContainsKey(Hazard.Mumpus))
                 .OrderBy(it => it.HazardProbability)
                 .Select(it => it.Id)
                 .FirstOrDefault(-1);
@@ -144,17 +152,17 @@ class Game {
 }
 
 record Room(int Id, HashSet<int> Neighbors) {
-    public Dictionary<Hazard, int> Hazards { get; set; } = [];
+    public Dictionary<Hazard, List<int>> HazardClues { get; } = [];
 
-    public float HazardProbability => Hazards.Count == 0
+    public float HazardProbability => HazardClues.Count == 0
             ? 0
-            : Hazards.Max(it => (float)it.Value / Enum.GetValues<Hazard>().Length / Hazards.Count);
+            : HazardClues.Max(it => (float)it.Value.Count / Enum.GetValues<Hazard>().Length / HazardClues.Count);
 
     public bool IsSafe { get; set; }
 
-    public void Increase(Hazard hazard) {
-        int count = Hazards.GetValueOrDefault(hazard);
-        Hazards[hazard] = count + 1;
+    public override string ToString() {
+        var clues = HazardClues.Select(it => $"{it.Key}: [{string.Join(", ", it.Value)}]");
+        return $"{Id}, {HazardProbability:F1}, {string.Join(", ", clues)}";
     }
 }
 
