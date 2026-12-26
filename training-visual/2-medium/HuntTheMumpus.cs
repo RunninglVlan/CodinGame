@@ -25,7 +25,7 @@ class Game {
 
     public string RoundAction() {
         int currentRoom = int.Clamp(int.Parse(Console.ReadLine()!), 0, rooms.Length);
-        int[] adjacentRooms = [.. Console.ReadLine()!.Split(' ').Select(int.Parse)];
+        List<Room> adjacentRooms = [.. Console.ReadLine()!.Split(' ').Select(int.Parse).Select(id => rooms[id])];
         var adjacentHazards = ReadAdjacentHazards();
         var room = rooms[currentRoom];
         Visit(room, adjacentRooms, adjacentHazards);
@@ -48,34 +48,18 @@ class Game {
         return hazards;
     }
 
-    // todo: refactor
-    void Visit(Room room, int[] adjacentRooms, List<Hazard> adjacentHazards) {
+    void Visit(Room room, List<Room> adjacentRooms, List<Hazard> adjacentHazards) {
         if (!visited.Add(room.Id)) {
             return;
         }
         if (room.Neighbors.Count == 0) {
-            foreach (int adjacentRoom in adjacentRooms) {
-                room.Neighbors.Add(adjacentRoom);
-            }
+            adjacentRooms.ForEach(it => room.Neighbors.Add(it.Id));
             room.IsSafe = true;
         }
         if (adjacentHazards.Count > 0) {
-            foreach (var adjacentRoom in adjacentRooms.Select(id => rooms[id])) {
-                if (adjacentRoom.IsSafe) {
-                    continue;
-                }
-                foreach (var hazard in adjacentHazards) {
-                    if (!adjacentRoom.HazardClues.TryGetValue(hazard, out var sources)) {
-                        adjacentRoom.HazardClues[hazard] = sources = [];
-                    }
-                    sources.Add(room.Id);
-                }
-            }
-            if (rooms.Count(it => it.HazardProbability > 0) == bats + shafts + 1) {
-                MarkRemainingRooms();
-            }
+            AddHazardClues(room.Id, adjacentRooms, adjacentHazards);
         } else {
-            foreach (int adjacentRoom in adjacentRooms) {
+            foreach (int adjacentRoom in adjacentRooms.Select(it => it.Id)) {
                 rooms[adjacentRoom].IsSafe = true;
                 if (toVisit.Add(adjacentRoom)) {
                     Debug.Log($"toVisit: {adjacentRoom}");
@@ -84,18 +68,15 @@ class Game {
         }
     }
 
-    // todo: remove if it remains unused
-    void MarkRemainingRooms() {
-        return;
-        Debug.Log("yolo rooms");
-        foreach (var room in rooms) {
-            Debug.Log(room, 1);
+    void AddHazardClues(int hazardSource, List<Room> adjacentRooms, List<Hazard> adjacentHazards) {
+        foreach (var adjacentRoom in adjacentRooms) {
+            if (adjacentRoom.IsSafe) {
+                continue;
+            }
+            foreach (var hazard in adjacentHazards) {
+                adjacentRoom.AddClue(hazard, hazardSource);
+            }
         }
-        // foreach (var room in rooms.Where(it => it.Hazards!.ContainsValue(2))) {
-        //     var hazard = room.Hazards!.First(it => it.Value == 2).Key;
-        //     room.Hazards = [];
-        //     room.Hazards[hazard] = 3;
-        // }
     }
 
     string NextAction(Room currentRoom) {
@@ -117,6 +98,11 @@ class Game {
         var path = Pathfinding<int>.Shortest(current, nextRoom, Next)!;
         next = path[1];
         return true;
+
+        IEnumerable<int> Next(int currentId) => rooms[currentId]
+                .Neighbors.Select(id => rooms[id])
+                .OrderBy(it => it.HazardProbability)
+                .Select(it => it.Id);
     }
 
     bool TryNextRoomToVisit(out int nextRoom) {
@@ -144,11 +130,6 @@ class Game {
         }
         return false;
     }
-
-    IEnumerable<int> Next(int current) => rooms[current]
-            .Neighbors.Select(id => rooms[id])
-            .OrderBy(it => it.HazardProbability)
-            .Select(it => it.Id);
 }
 
 record Room(int Id, HashSet<int> Neighbors) {
@@ -159,6 +140,13 @@ record Room(int Id, HashSet<int> Neighbors) {
             : HazardClues.Max(it => (float)it.Value.Count / Enum.GetValues<Hazard>().Length / HazardClues.Count);
 
     public bool IsSafe { get; set; }
+
+    public void AddClue(Hazard hazard, int source) {
+        if (!HazardClues.TryGetValue(hazard, out var sources)) {
+            HazardClues[hazard] = sources = [];
+        }
+        sources.Add(source);
+    }
 
     public override string ToString() {
         var clues = HazardClues.Select(it => $"{it.Key}: [{string.Join(", ", it.Value)}]");
