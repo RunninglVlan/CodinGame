@@ -115,6 +115,7 @@ class Game {
     }
 
     void Confirm(Hazard hazard, Room hazardRoom) {
+        Debug.Log($"Confirming {hazard} in {hazardRoom}");
         foreach (var clueSource in hazardRoom.HazardClues[hazard].Select(id => rooms[id])) {
             foreach (var room in clueSource.Neighbors.Select(id => rooms[id])) {
                 if (room.Id == hazardRoom.Id) {
@@ -122,7 +123,7 @@ class Game {
                 }
                 room.RemoveClue(hazard, clueSource.Id);
                 if (room.HazardClues.Count == 0 && toVisit.Add(room.Id)) {
-                    Debug.Log($"Confirm-toVisit: {room.Id}");
+                    Debug.Log($"Confirm-toVisit: {room.Id}", 1);
                 }
             }
         }
@@ -175,9 +176,8 @@ class Game {
     }
 
     IEnumerable<int> NextRoomsToVisit() {
-        Debug.Log($"visited: {string.Join(", ", visited)}");
-        Debug.Log($"all toVisit: {string.Join(", ", toVisit)}");
         foreach (int nextRoom in toVisit.Where(it => !visited.Contains(it))) {
+            Debug.Log($"next toVisit: {nextRoom}");
             yield return nextRoom;
         }
         Debug.Log("unexplored rooms with clues");
