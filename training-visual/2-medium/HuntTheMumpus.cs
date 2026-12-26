@@ -64,7 +64,7 @@ class Game {
                     continue;
                 }
                 foreach (var hazard in adjacentHazards) {
-                    adjacentRoom.IncreaseHazard(hazard);
+                    adjacentRoom.Increase(hazard);
                 }
             }
             if (rooms.Count(it => it.HazardProbability > 0) == bats + shafts + 1) {
@@ -159,7 +159,7 @@ record Room(int Id, HashSet<int> Neighbors) {
 
     public void SetSafe() => Hazards = [];
 
-    public void IncreaseHazard(Hazard hazard) {
+    public void Increase(Hazard hazard) {
         Hazards ??= [];
         int count = Hazards.GetValueOrDefault(hazard);
         Hazards[hazard] = count + 1;
