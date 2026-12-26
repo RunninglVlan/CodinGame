@@ -101,31 +101,29 @@ class Game {
             [MaybeNullWhen(false)] out Room hazardRoom) {
         hazardRoom = LikeliestRoomWith(hazard, adjacentRooms, 3);
         if (hazardRoom != null) {
-            Confirm(hazard, hazardRoom, adjacentRooms);
+            Confirm(hazard, hazardRoom);
             return true;
         }
         if (twoCluesCondition) {
             hazardRoom = LikeliestRoomWith(hazard, adjacentRooms, 2);
             if (hazardRoom != null) {
-                Confirm(hazard, hazardRoom, adjacentRooms);
+                Confirm(hazard, hazardRoom);
                 return true;
             }
         }
         return false;
     }
 
-    void Confirm(Hazard hazard, Room hazardRoom, List<Room> adjacentRooms) {
+    void Confirm(Hazard hazard, Room hazardRoom) {
         foreach (var clueSource in hazardRoom.HazardClues[hazard].Select(id => rooms[id])) {
             foreach (var room in clueSource.Neighbors.Select(id => rooms[id])) {
                 if (room.Id == hazardRoom.Id) {
                     continue;
                 }
                 room.RemoveClue(hazard, clueSource.Id);
-            }
-        }
-        foreach (var adjacentRoom in adjacentRooms.Where(it => it.HazardClues.Count == 0)) {
-            if (toVisit.Add(adjacentRoom.Id)) {
-                Debug.Log($"Confirm-toVisit: {adjacentRoom.Id}");
+                if (room.HazardClues.Count == 0 && toVisit.Add(room.Id)) {
+                    Debug.Log($"Confirm-toVisit: {room.Id}");
+                }
             }
         }
     }
