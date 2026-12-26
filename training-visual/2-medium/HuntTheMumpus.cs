@@ -119,23 +119,12 @@ class Game {
         return true;
     }
 
-    static Room? LikeliestRoomWith(Hazard hazard, IEnumerable<Room> candidates, int clues = 2) {
+    static Room? LikeliestRoomWith(Hazard hazard, List<Room> candidates, int clues = 2) {
         return candidates.FirstOrDefault(room => {
-            if (!room.HazardClues.ContainsKey(hazard)) {
+            if (!room.HazardClues.TryGetValue(hazard, out var sources) || sources.Count < clues) {
                 return false;
             }
-            foreach (var (clueHazard, sources) in room.HazardClues) {
-                if (clueHazard == hazard) {
-                    if (sources.Count < clues) {
-                        return false;
-                    }
-                } else {
-                    if (sources.Count >= clues) {
-                        return false;
-                    }
-                }
-            }
-            return true;
+            return room.HazardClues.Where(it => it.Key != hazard).All(it => it.Value.Count < clues);
         });
     }
 
@@ -176,7 +165,7 @@ class Game {
         }
         var unexploredRooms = rooms
                 .Where(it => !visited.Contains(it.Id) && it.HazardClues.Count > 0)
-                .ToArray();
+                .ToList();
         var batRoom = LikeliestRoomWith(Hazard.Bats, unexploredRooms);
         if (batRoom != null) {
             Debug.Log($"found bat room: {batRoom}");
