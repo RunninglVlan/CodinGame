@@ -17,18 +17,18 @@ class Track {
     Racer[] racers = null!;
 
     public void Read() {
-        string[] input = Debug.ReadLine()!.Split(' ');
+        string[] input = Console.ReadLine()!.Split(' ');
         int buoyCount = int.Clamp(int.Parse(input[0]), 2, 8);
         buoys = new Point[buoyCount];
         laps = int.Clamp(int.Parse(input[1]), 1, 3);
         for (var i = 0; i < buoyCount; i++) {
-            string[] coordinates = Debug.ReadLine()!.Split(' ');
+            string[] coordinates = Console.ReadLine()!.Split(' ');
             buoys[i] = Point.Parse(coordinates[0], coordinates[1]);
         }
-        int racerCount = int.Clamp(int.Parse(Debug.ReadLine()!), 1, 6);
+        int racerCount = int.Clamp(int.Parse(Console.ReadLine()!), 1, 6);
         racers = new Racer[racerCount];
         for (var i = 0; i < racerCount; i++) {
-            string[] racerData = Debug.ReadLine()!.Split(' ');
+            string[] racerData = Console.ReadLine()!.Split(' ');
             var racer = Racer.Parse(racerData);
             racer.Point = Point.Parse(racerData[1], racerData[2]);
             racers[i] = racer;
@@ -50,25 +50,19 @@ class Track {
 
     void Turn(Racer racer) {
         racer.Turns++;
-        Debug.Log($"turn: {racer.Turns} {racer.Name}");
         var nextBuoy = buoys[racer.NextBuoy];
         double buoyHeading = Vector.Angle(nextBuoy - racer.Point);
         double turn = Vector.Angle(racer.Heading, buoyHeading);
-        Debug.Log($"1. Aim: a: {buoyHeading}, g: {turn}", 1);
         int power = double.Abs(turn) > 90 ? 0 : racer.Thrust;
-        Debug.Log($"2. Throttle: power: {power}", 1);
         double newHeading = buoyHeading;
         if (double.Abs(turn) > racer.TurnRate) {
             newHeading = racer.Heading + (turn > 0 ? racer.TurnRate : -racer.TurnRate);
         }
         racer.Heading = newHeading;
-        Debug.Log($"3. Turn: newHeading: {racer.Heading}", 1);
         double headingInRadians = double.DegreesToRadians(racer.Heading);
         var newSpeed = racer.Speed + new Vector(Math.Cos(headingInRadians), Math.Sin(headingInRadians)) * power;
         racer.Speed = Point.Round(newSpeed);
-        Debug.Log($"4. Accelerate: newSpeed: {racer.Speed}", 1);
         racer.Point += racer.Speed;
-        Debug.Log($"5. Move: newPoint: {racer.Point}", 1);
         if (Point.Distance(racer.Point, nextBuoy) < PASSING_DISTANCE) {
             if (racer.NextBuoy == 0) {
                 racer.Laps++;
@@ -78,10 +72,8 @@ class Track {
                 racer.NextBuoy = 0;
             }
         }
-        Debug.Log($"6. Buoy: nextBuoy: {racer.NextBuoy}, laps: {racer.Laps}", 1);
         newSpeed = (Vector)racer.Speed * FRICTION;
         racer.Speed = Point.Truncate(newSpeed);
-        Debug.Log($"7. Friction: newSpeed: {racer.Speed}", 1);
     }
 
     public void Rank() {
@@ -132,8 +124,6 @@ readonly record struct Point(int X, int Y) {
     public static Point operator -(Point a, Point b) => new(a.X - b.X, a.Y - b.Y);
 
     public static implicit operator Vector(Point value) => new(value.X, value.Y);
-
-    public override string ToString() => $"({X}, {Y})";
 }
 
 readonly record struct Vector(double X, double Y) {
@@ -161,29 +151,4 @@ readonly record struct Vector(double X, double Y) {
 
     public static Vector operator +(Vector a, Vector b) => new(a.X + b.X, a.Y + b.Y);
     public static Vector operator *(Vector a, double value) => new(a.X * value, a.Y * value);
-
-    public override string ToString() => $"({X:F1}, {Y:F1})";
-}
-
-static class Debug {
-    const int TAB_LENGTH = 2;
-
-    public static bool Enabled { get; set; } = true;
-
-    /// Reads the line from Console and also writes it to Console.Error
-    public static string? ReadLine() {
-        string? line = Console.ReadLine();
-        Console.Error.WriteLine(line);
-        return line;
-    }
-
-    public static void Log(object? line = null, int tab = 0, ConsoleColor? color = null) {
-        if (!Enabled) {
-            return;
-        }
-        Console.ForegroundColor = color ?? ConsoleColor.Red;
-        var padding = new string(' ', tab * TAB_LENGTH);
-        Console.Error.WriteLine($"{padding}{line}");
-        Console.ResetColor();
-    }
 }
