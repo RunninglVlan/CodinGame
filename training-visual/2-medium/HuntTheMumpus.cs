@@ -132,6 +132,7 @@ class Game {
         candidates.Add(candidate);
     }
 
+    [SuppressMessage("ReSharper", "ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator")]
     void TryConfirmHazards() {
         var batRoom = LikeliestRoomWith(Hazard.Bats);
         if (batRoom == null) {
@@ -140,16 +141,22 @@ class Game {
         Debug.Log($"found hazard: {batRoom}");
         // todo: remove from batCount?
         bats.Add(batRoom.Id);
+        HashSet<int> toVisitCandidates = [];
         foreach (var (key, candidates) in hazardClues) {
             if (key.hazard != Hazard.Bats || !candidates.Contains(batRoom.Id)) {
                 continue;
             }
-            // todo: remove all related clues?
             foreach (int candidate in candidates.Where(it => it != batRoom.Id)) {
-                // todo: check if these are not in other clues?
-                if (toVisit.Add(candidate)) {
-                    Debug.Log($"TryConfirmHazards-toVisit: {candidate}");
-                }
+                toVisitCandidates.Add(candidate);
+            }
+            hazardClues.Remove(key);
+        }
+        foreach (int candidate in toVisitCandidates) {
+            if (hazardClues.Values.Any(it => it.Contains(candidate))) {
+                continue;
+            }
+            if (toVisit.Add(candidate)) {
+                Debug.Log($"TryConfirmHazards-toVisit: {candidate}");
             }
         }
     }
