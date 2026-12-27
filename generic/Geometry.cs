@@ -15,6 +15,10 @@ readonly record struct Point(int X, int Y) {
         new(1, 1), new(-1, 1), new(1, -1), new(-1, -1)
     ];
 
+    public static Point Floor(Vector value) => new((int)Math.Floor(value.X), (int)Math.Floor(value.Y));
+    public static Point Round(Vector value) => new((int)Math.Round(value.X), (int)Math.Round(value.Y));
+    public static Point Truncate(Vector value) => new((int)Math.Truncate(value.X), (int)Math.Truncate(value.Y));
+
     public bool InBounds(int width, int? height = null) {
         return X >= 0 && X < width && Y >= 0 && Y < (height ?? width);
     }
@@ -95,8 +99,6 @@ readonly record struct Vector(double X, double Y) {
     public static Vector operator -(Vector a, Vector b) => new(a.X - b.X, a.Y - b.Y);
     public static Vector operator *(Vector a, double value) => new(a.X * value, a.Y * value);
     public static Vector operator /(Vector a, double value) => new(a.X / value, a.Y / value);
-
-    public static implicit operator Point(Vector value) => new((int)Math.Floor(value.X), (int)Math.Floor(value.Y));
 
     public override string ToString() => $"({X:F1}, {Y:F1})";
 }
