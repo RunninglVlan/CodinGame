@@ -126,7 +126,7 @@ readonly record struct Point(int X, int Y) {
     public static double Distance(Point a, Point b) {
         int diffX = a.X - b.X;
         int diffY = a.Y - b.Y;
-        return Math.Sqrt(diffX * diffX + diffY * diffY);
+        return double.Sqrt(diffX * diffX + diffY * diffY);
     }
 
     public static Point operator +(Point a, Point b) => new(a.X + b.X, a.Y + b.Y);
@@ -142,9 +142,9 @@ readonly record struct Vector(double X, double Y) {
     /// RIGHT is 0°, UP is 90°, LEFT is 180°, and DOWN is 270°
     /// <returns>The angle in degrees from 0 to 360.</returns>
     public static double Angle(Vector value) {
-        double radians = Math.Atan2(value.Y, value.X);
+        double radians = double.Atan2(value.Y, value.X);
         double degrees = double.RadiansToDegrees(radians);
-        return degrees < 0 ? degrees + 360 : Math.Abs(degrees);
+        return degrees < 0 ? degrees + 360 : double.Abs(degrees);
     }
 
     /// Calculates the shortest delta between two absolute angles.

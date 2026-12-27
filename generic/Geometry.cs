@@ -1,6 +1,4 @@
-﻿using System;
-
-readonly record struct Point(int X, int Y) {
+﻿readonly record struct Point(int X, int Y) {
     public static readonly Point ZERO = new(0, 0);
     public static readonly Point ONE = new(1, 1);
     public static readonly Point UP = new(0, 1);
@@ -24,13 +22,13 @@ readonly record struct Point(int X, int Y) {
     }
 
     public static int ManhattanDistance(Point a, Point b) {
-        return Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y);
+        return int.Abs(a.X - b.X) + int.Abs(a.Y - b.Y);
     }
 
     public static double Distance(Point a, Point b) {
         int diffX = a.X - b.X;
         int diffY = a.Y - b.Y;
-        return Math.Sqrt(diffX * diffX + diffY * diffY);
+        return double.Sqrt(diffX * diffX + diffY * diffY);
     }
 
     public static Point operator +(Point a, Point b) => new(a.X + b.X, a.Y + b.Y);
@@ -48,7 +46,7 @@ readonly record struct Point(int X, int Y) {
 readonly record struct Vector(double X, double Y) {
     public static readonly Vector ZERO = new(0, 0);
 
-    public double Magnitude() => Math.Sqrt(X * X + Y * Y);
+    public double Magnitude() => double.Sqrt(X * X + Y * Y);
 
     public Vector Normalized() {
         const double epsilon = 0.00001;
@@ -59,21 +57,21 @@ readonly record struct Vector(double X, double Y) {
     public static double Distance(Vector a, Vector b) {
         double diffX = a.X - b.X;
         double diffY = a.Y - b.Y;
-        return Math.Sqrt(diffX * diffX + diffY * diffY);
+        return double.Sqrt(diffX * diffX + diffY * diffY);
     }
 
     /// Calculates the absolute heading of a vector. <br/>
     /// RIGHT is 0°, UP is 90°, LEFT is 180°, and DOWN is 270°
     /// <returns>The angle in degrees from 0 to 360.</returns>
     public static double Angle(Vector value) {
-        double radians = Math.Atan2(value.Y, value.X);
+        double radians = double.Atan2(value.Y, value.X);
         double degrees = double.RadiansToDegrees(radians);
-        return degrees < 0 ? degrees + 360 : Math.Abs(degrees);
+        return degrees < 0 ? degrees + 360 : double.Abs(degrees);
     }
 
     public static double Angle(Vector from, Vector to) {
-        double fromAngle = Math.Atan2(from.Y, from.X) * (180 / Math.PI);
-        double toAngle = Math.Atan2(to.Y, to.X) * (180 / Math.PI);
+        double fromAngle = double.Atan2(from.Y, from.X) * (180 / Math.PI);
+        double toAngle = double.Atan2(to.Y, to.X) * (180 / Math.PI);
         return Angle(fromAngle, toAngle);
     }
 
@@ -147,10 +145,10 @@ readonly record struct Rect(Point Min, Point Max) {
     public bool Contains(Rect other) => Contains(other.Min) && Contains(other.Max - Point.ONE);
 
     public Rect? Intersect(Rect other) {
-        int xMin = Math.Max(Min.X, other.Min.X);
-        int xMax = Math.Min(Max.X, other.Max.X);
-        int yMin = Math.Max(Min.Y, other.Min.Y);
-        int yMax = Math.Min(Max.Y, other.Max.Y);
+        int xMin = int.Max(Min.X, other.Min.X);
+        int xMax = int.Min(Max.X, other.Max.X);
+        int yMin = int.Max(Min.Y, other.Min.Y);
+        int yMax = int.Min(Max.Y, other.Max.Y);
         if (xMin < xMax && yMin < yMax) {
             return new Rect(new Point(xMin, yMin), new Point(xMax, yMax));
         }
