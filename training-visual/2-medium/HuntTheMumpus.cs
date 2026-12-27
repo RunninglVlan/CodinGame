@@ -12,17 +12,18 @@ while (true) {
 
 class Game {
     List<Room> rooms = null!;
-    int bats, shafts;
+    int batCount, shafts;
     readonly HashSet<int> toVisit = [];
     readonly HashSet<int> visited = [];
     readonly HashSet<int> confirmed = [];
     readonly Dictionary<(Hazard hazard, int source), List<int>> hazardClues = [];
+    readonly HashSet<int> bats = [];
 
     public void Init() {
         string[] inputs = Debug.ReadLine()!.Split(' ');
         int roomCount = int.Clamp(int.Parse(inputs[0]), 8, 30);
         rooms = [.. Enumerable.Range(0, roomCount).Select(id => new Room(id, []))];
-        bats = int.Clamp(int.Parse(inputs[1]), 0, 11);
+        batCount = int.Clamp(int.Parse(inputs[1]), 0, 11);
         shafts = int.Clamp(int.Parse(inputs[2]), 0, 6);
     }
 
@@ -43,7 +44,7 @@ class Game {
         var mumpusRoom = LikeliestRoomWith(Hazard.Mumpus);
         if (mumpusRoom == null && TryExplore(currentRoom, out int next)) {
             bool enteringBatRoom = confirmed.Contains(next);
-            if (enteringBatRoom) {
+            if (enteringBatRoom || bats.Contains(next)) {
                 var nextRoom = rooms[next];
                 nextRoom.HazardClues.Clear();
                 nextRoom.IsSafe = true;
@@ -100,26 +101,27 @@ class Game {
                 adjacentRoom.AddClue(hazard, hazardSource);
             }
         }
-        if (TryConfirmHazard(Hazard.Shaft, adjacentRooms, shafts == 1, out _)) {
-            shafts--;
-        }
-        if (TryConfirmHazard(Hazard.Bats, adjacentRooms, true, out _)) {
-            bats--;
-        }
-        var unexploredRooms = rooms
-                .Where(it => !visited.Contains(it.Id) && !confirmed.Contains(it.Id) && it.HazardClues.Count > 0)
-                .ToList();
-        if (unexploredRooms.Count != bats + shafts + 1) {
-            return;
-        }
-        Debug.Log("enough rooms with hazards");
-        while (shafts >= 0) {
-            if (!TryConfirmHazard(Hazard.Shaft, unexploredRooms, true, out var shaftRoom)) {
-                return;
-            }
-            shafts--;
-            unexploredRooms.Remove(shaftRoom);
-        }
+        TryConfirmHazards();
+        // if (TryConfirmHazard(Hazard.Shaft, adjacentRooms, shafts == 1, out _)) {
+        //     shafts--;
+        // }
+        // if (TryConfirmHazard(Hazard.Bats, adjacentRooms, true, out _)) {
+        //     batCount--;
+        // }
+        // var unexploredRooms = rooms
+        //         .Where(it => !visited.Contains(it.Id) && !confirmed.Contains(it.Id) && it.HazardClues.Count > 0)
+        //         .ToList();
+        // if (unexploredRooms.Count != batCount + shafts + 1) {
+        //     return;
+        // }
+        // Debug.Log("enough rooms with hazards");
+        // while (shafts >= 0) {
+        //     if (!TryConfirmHazard(Hazard.Shaft, unexploredRooms, true, out var shaftRoom)) {
+        //         return;
+        //     }
+        //     shafts--;
+        //     unexploredRooms.Remove(shaftRoom);
+        // }
     }
 
     void AddClue(Hazard hazard, int source, int candidate) {
@@ -128,6 +130,26 @@ class Game {
             hazardClues[key] = candidates = [];
         }
         candidates.Add(candidate);
+    }
+
+    void TryConfirmHazards() {
+        var batRoom = LikeliestRoomWith(Hazard.Bats);
+        if (batRoom == null) {
+            return;
+        }
+        Debug.Log($"found hazard: {batRoom}");
+        // todo: remove from batCount?
+        bats.Add(batRoom.Id);
+        foreach (var (key, candidates) in hazardClues) {
+            if (key.hazard != Hazard.Bats) {
+                continue;
+            }
+            // todo: remove all related clues?
+            foreach (int candidate in candidates.Where(it => it != batRoom.Id)) {
+                // todo: check if these are not in other clues?
+                toVisit.Add(candidate);
+            }
+        }
     }
 
     [SuppressMessage("ReSharper", "InvertIf")]
@@ -156,7 +178,6 @@ class Game {
                 if (room.Id == hazardRoom.Id) {
                     continue;
                 }
-                room.RemoveClue(hazard, clueSource.Id);
                 if (room.HazardClues.Count == 0 && toVisit.Add(room.Id)) {
                     Debug.Log($"TryConfirm-toVisit: {room}", 1);
                 }
@@ -277,16 +298,6 @@ record Room(int Id, HashSet<int> Neighbors) {
             HazardClues[hazard] = sources = [];
         }
         sources.Add(source);
-    }
-
-    public void RemoveClue(Hazard hazard, int source) {
-        if (!HazardClues.TryGetValue(hazard, out var sources)) {
-            return;
-        }
-        sources.Remove(source);
-        if (sources.Count == 0) {
-            HazardClues.Remove(hazard);
-        }
     }
 
     public override string ToString() {
