@@ -1,25 +1,42 @@
 ﻿using System;
 
 // https://www.codingame.com/contribute/view/15970282b39580bf1e768ed27fcd6e58f05a1f
-string[] input = Debug.ReadLine()!.Split(' ');
-int buoyCount = int.Clamp(int.Parse(input[0]), 2, 8);
-var buoys = new Point[buoyCount];
-int laps = int.Clamp(int.Parse(input[1]), 1, 3);
-for (var i = 0; i < buoyCount; i++) {
-    string[] coordinates = Debug.ReadLine()!.Split(' ');
-    buoys[i] = Point.Parse(coordinates[0], coordinates[1]);
-}
-int racerCount = int.Clamp(int.Parse(Debug.ReadLine()!), 1, 6);
-var racers = new Racer[racerCount];
-for (var i = 0; i < racerCount; i++) {
-    string[] racerData = Debug.ReadLine()!.Split(' ');
-    var racer = Racer.Parse(racerData);
-    racer.Point = Point.Parse(racerData[1], racerData[2]);
-    racers[i] = racer;
-}
-for (var _ = 0; _ < racerCount; _++) {
-    // the name of a racer and its finishing turn, from first to last
-    Console.WriteLine("Comet 41");
+var track = new Track();
+track.Read();
+track.Race();
+track.Rank();
+
+class Track {
+    Point[] buoys = null!;
+    Racer[] racers = null!;
+
+    public void Read() {
+        string[] input = Debug.ReadLine()!.Split(' ');
+        int buoyCount = int.Clamp(int.Parse(input[0]), 2, 8);
+        buoys = new Point[buoyCount];
+        int laps = int.Clamp(int.Parse(input[1]), 1, 3);
+        for (var i = 0; i < buoyCount; i++) {
+            string[] coordinates = Debug.ReadLine()!.Split(' ');
+            buoys[i] = Point.Parse(coordinates[0], coordinates[1]);
+        }
+        int racerCount = int.Clamp(int.Parse(Debug.ReadLine()!), 1, 6);
+        racers = new Racer[racerCount];
+        for (var i = 0; i < racerCount; i++) {
+            string[] racerData = Debug.ReadLine()!.Split(' ');
+            var racer = Racer.Parse(racerData);
+            racer.Point = Point.Parse(racerData[1], racerData[2]);
+            racers[i] = racer;
+        }
+    }
+
+    public void Race() { }
+
+    public void Rank() {
+        for (var _ = 0; _ < racers.Length; _++) {
+            // the name of a racer and its finishing turn, from first to last
+            Console.WriteLine("Comet 41");
+        }
+    }
 }
 
 record Racer(string Name, int Thrust, int TurnRate) {
