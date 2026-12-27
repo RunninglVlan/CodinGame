@@ -85,7 +85,7 @@ class Track {
     }
 
     public void Rank() {
-        foreach (var racer in racers.OrderBy(it => it.Turns)) {
+        foreach (var racer in racers.OrderBy(it => it.Turns).ThenBy(it => Point.Distance(it.Point, buoys.First()))) {
             Console.WriteLine(racer);
         }
     }
