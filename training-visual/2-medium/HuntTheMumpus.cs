@@ -32,7 +32,7 @@ class Game {
         var room = rooms[currentRoom];
         Visit(room, adjacentRooms, adjacentHazards);
         var mumpusRoom = LikeliestRoomWith(Hazard.Mumpus, rooms);
-        if (mumpusRoom == null && TryMove(currentRoom, out int next)) {
+        if (mumpusRoom == null && TryExplore(currentRoom, out int next)) {
             bool enteringBatRoom = confirmed.Contains(next);
             if (enteringBatRoom) {
                 var nextRoom = rooms[next];
@@ -81,7 +81,6 @@ class Game {
         }
     }
 
-    [SuppressMessage("ReSharper", "InvertIf")]
     void AddHazardClues(int hazardSource, List<Room> adjacentRooms, List<Hazard> adjacentHazards) {
         foreach (var adjacentRoom in adjacentRooms) {
             if (adjacentRoom.IsSafe) {
@@ -100,15 +99,16 @@ class Game {
         var unexploredRooms = rooms
                 .Where(it => !visited.Contains(it.Id) && !confirmed.Contains(it.Id) && it.HazardClues.Count > 0)
                 .ToList();
-        if (unexploredRooms.Count == bats + shafts + 1) {
-            Debug.Log("enough rooms with hazards");
-            while (shafts >= 0) {
-                if (!TryConfirmHazard(Hazard.Shaft, unexploredRooms, true, out var shaftRoom)) {
-                    return;
-                }
-                shafts--;
-                unexploredRooms.Remove(shaftRoom);
+        if (unexploredRooms.Count != bats + shafts + 1) {
+            return;
+        }
+        Debug.Log("enough rooms with hazards");
+        while (shafts >= 0) {
+            if (!TryConfirmHazard(Hazard.Shaft, unexploredRooms, true, out var shaftRoom)) {
+                return;
             }
+            shafts--;
+            unexploredRooms.Remove(shaftRoom);
         }
     }
 
@@ -166,7 +166,7 @@ class Game {
         });
     }
 
-    bool TryMove(int current, out int next) {
+    bool TryExplore(int current, out int next) {
         next = 0;
         int[] nextRoomsToVisit = [.. NextRoomsToVisit()];
         if (nextRoomsToVisit.Length == 0) {
@@ -180,7 +180,7 @@ class Game {
                 continue;
             }
             if (toVisit.Add(nextRoom)) {
-                Debug.Log($"TryMove-toVisit: {nextRoom}");
+                Debug.Log($"TryExplore-toVisit: {nextRoom}");
             }
             next = path[1];
             return true;
