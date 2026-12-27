@@ -26,10 +26,6 @@ class Game {
     }
 
     public string RoundAction() {
-        Debug.Log("hazardClues");
-        foreach (var (hazardSource, candidates) in hazardClues) {
-            Debug.Log($"{hazardSource}: {string.Join(", ", candidates)}", 1);
-        }
         int currentRoom = int.Clamp(int.Parse(Console.ReadLine()!), 0, rooms.Count);
         List<Room> adjacentRooms = [.. Console.ReadLine()!.Split(' ').Select(int.Parse).Select(id => rooms[id])];
         var adjacentHazards = ReadAdjacentHazards();
@@ -93,6 +89,10 @@ class Game {
                 AddClue(hazard, hazardSource, adjacentRoom.Id);
                 adjacentRoom.AddClue(hazard, hazardSource);
             }
+        }
+        Debug.Log("hazardClues");
+        foreach (var (key, candidates) in hazardClues) {
+            Debug.Log($"{key}: {string.Join(", ", candidates)}", 1);
         }
         TryConfirmHazards();
     }
