@@ -10,6 +10,7 @@ track.Rank();
 
 class Track {
     const int PASSING_DISTANCE = 600;
+    const double FRICTION = 0.85;
 
     Point[] buoys = null!;
     int laps;
@@ -50,35 +51,24 @@ class Track {
     void Turn(Racer racer) {
         Debug.Log($"turn: {racer.Turns}");
         var nextBuoy = buoys[racer.NextBuoy];
-        // 1. Aim: a is the angle in degrees of the vector from the racer to its next buoy (atan2(by - y, bx - x)),
-        // and g = a - heading, brought into ]-180, 180] by adding or subtracting 360.
-        double heading = Vector.Angle(nextBuoy - racer.Point);
-        double turn = Vector.Angle(racer.Heading, heading);
-        Debug.Log($"1. Aim: a: {heading}, g: {turn}", 1);
-        // 2. Throttle: if |g| > 90, the power is 0 this turn; otherwise it is P.
+        double buoyHeading = Vector.Angle(nextBuoy - racer.Point);
+        double turn = Vector.Angle(racer.Heading, buoyHeading);
+        Debug.Log($"1. Aim: a: {buoyHeading}, g: {turn}", 1);
         int power = double.Abs(turn) > 90 ? 0 : racer.Thrust;
         Debug.Log($"2. Throttle: power: {power}", 1);
-        // 3. Turn: if |g| ≤ T, the heading becomes a;
-        // otherwise the heading turns by T degrees towards a (heading + T if g > 0, heading - T otherwise).
-        double newHeading = heading;
+        double newHeading = buoyHeading;
         if (double.Abs(turn) > racer.TurnRate) {
             newHeading = racer.Heading + (turn > 0 ? racer.TurnRate : -racer.TurnRate);
         }
         racer.Heading = (int)Math.Round(newHeading);
         Debug.Log($"3. Turn: newHeading: {racer.Heading}", 1);
-        // 4. Accelerate: with the new heading, vx += power × cos(heading) and vy += power × sin(heading),
-        // each term rounded to the nearest integer.
         double headingInRadians = double.DegreesToRadians(racer.Heading);
         var newSpeed = racer.Speed + new Vector(Math.Cos(headingInRadians), Math.Sin(headingInRadians)) * power;
         racer.Speed = Point.Round(newSpeed);
         Debug.Log($"4. Accelerate: newSpeed: {racer.Speed}", 1);
-        // 5. Move: x += vx and y += vy.
         racer.Point += racer.Speed;
         Debug.Log($"5. Move: newPoint: {racer.Point}", 1);
-        // 6. Buoy: if the racer is now close enough to its next buoy, it passes the buoy.
-        // If that was its last buoy, the racer finishes on this turn and leaves the track.
-        // A racer passes a buoy when, at the end of its move,
-        // its squared distance to the buoy is strictly less than 600², i.e. (x - bx)² + (y - by)² < 360000.
+        // todo: is squared distance important?
         if (Point.Distance(racer.Point, nextBuoy) < PASSING_DISTANCE) {
             if (racer.NextBuoy == 0) {
                 racer.Laps++;
@@ -88,9 +78,8 @@ class Track {
                 racer.NextBuoy = 0;
             }
         }
-        Debug.Log($"6. Buoy: nextBuoy: {racer.NextBuoy}", 1);
-        // 7. Friction: vx and vy are multiplied by 0.85 and truncated towards zero (e.g. 26.35 becomes 26, -26.35 becomes -26).
-        newSpeed = (Vector)racer.Speed * 0.85;
+        Debug.Log($"6. Buoy: nextBuoy: {racer.NextBuoy}, laps: {racer.Laps}", 1);
+        newSpeed = (Vector)racer.Speed * FRICTION;
         racer.Speed = Point.Truncate(newSpeed);
         Debug.Log($"7. Friction: newSpeed: {racer.Speed}", 1);
         racer.Turns++;
