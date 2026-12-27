@@ -53,13 +53,13 @@ class Track {
         var nextBuoy = buoys[racer.NextBuoy];
         double buoyHeading = Vector.Angle(nextBuoy - racer.Point);
         double turn = Vector.Angle(racer.Heading, buoyHeading);
-        int power = double.Abs(turn) > 90 ? 0 : racer.Thrust;
         double newHeading = buoyHeading;
         if (double.Abs(turn) > racer.TurnRate) {
             newHeading = racer.Heading + (turn > 0 ? racer.TurnRate : -racer.TurnRate);
         }
         racer.Heading = newHeading;
         double headingInRadians = double.DegreesToRadians(racer.Heading);
+        int power = double.Abs(turn) > 90 ? 0 : racer.Thrust;
         var newSpeed = racer.Speed + new Vector(Math.Cos(headingInRadians), Math.Sin(headingInRadians)) * power;
         racer.Speed = Point.Round(newSpeed);
         racer.Point += racer.Speed;
