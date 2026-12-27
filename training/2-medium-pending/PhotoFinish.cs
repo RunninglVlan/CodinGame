@@ -49,6 +49,7 @@ class Track {
     }
 
     void Turn(Racer racer) {
+        racer.Turns++;
         Debug.Log($"turn: {racer.Turns}");
         var nextBuoy = buoys[racer.NextBuoy];
         double buoyHeading = Vector.Angle(nextBuoy - racer.Point);
@@ -82,7 +83,6 @@ class Track {
         newSpeed = (Vector)racer.Speed * FRICTION;
         racer.Speed = Point.Truncate(newSpeed);
         Debug.Log($"7. Friction: newSpeed: {racer.Speed}", 1);
-        racer.Turns++;
     }
 
     public void Rank() {
