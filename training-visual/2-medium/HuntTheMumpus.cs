@@ -26,6 +26,10 @@ class Game {
     }
 
     public string RoundAction() {
+        Debug.Log("confirmed:");
+        foreach (var confirmedRoom in confirmed.Select(id => rooms[id])) {
+            Debug.Log(confirmedRoom, 1);
+        }
         int currentRoom = int.Clamp(int.Parse(Console.ReadLine()!), 0, rooms.Count);
         List<Room> adjacentRooms = [.. Console.ReadLine()!.Split(' ').Select(int.Parse).Select(id => rooms[id])];
         var adjacentHazards = ReadAdjacentHazards();
@@ -140,7 +144,7 @@ class Game {
                 }
                 room.RemoveClue(hazard, clueSource.Id);
                 if (room.HazardClues.Count == 0 && toVisit.Add(room.Id)) {
-                    Debug.Log($"TryConfirm-toVisit: {room.Id}", 1);
+                    Debug.Log($"TryConfirm-toVisit: {room}", 1);
                 }
             }
         }
