@@ -147,7 +147,9 @@ class Game {
             // todo: remove all related clues?
             foreach (int candidate in candidates.Where(it => it != batRoom.Id)) {
                 // todo: check if these are not in other clues?
-                toVisit.Add(candidate);
+                if (toVisit.Add(candidate)) {
+                    Debug.Log($"TryConfirmHazards-toVisit: {candidate}");
+                }
             }
         }
     }
