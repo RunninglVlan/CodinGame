@@ -31,12 +31,17 @@ class Game {
         foreach (var confirmedRoom in confirmed.Select(id => rooms[id])) {
             Debug.Log(confirmedRoom, 1);
         }
+        Debug.Log("hazardClues");
+        foreach (var (hazardSource, candidates) in hazardClues) {
+            Debug.Log($"{hazardSource}: {string.Join(", ", candidates)}", 1);
+        }
         int currentRoom = int.Clamp(int.Parse(Console.ReadLine()!), 0, rooms.Count);
         List<Room> adjacentRooms = [.. Console.ReadLine()!.Split(' ').Select(int.Parse).Select(id => rooms[id])];
         var adjacentHazards = ReadAdjacentHazards();
         var room = rooms[currentRoom];
         Visit(room, adjacentRooms, adjacentHazards);
-        if (!TryFindHazard(Hazard.Mumpus, out int mumpusRoom) && TryExplore(currentRoom, out int next)) {
+        var mumpusRoom = LikeliestRoomWith(Hazard.Mumpus);
+        if (mumpusRoom == null && TryExplore(currentRoom, out int next)) {
             bool enteringBatRoom = confirmed.Contains(next);
             if (enteringBatRoom) {
                 var nextRoom = rooms[next];
@@ -45,8 +50,8 @@ class Game {
             }
             return $"MOVE {next}";
         }
-        var path = Pathfinding<int>.Shortest(currentRoom, mumpusRoom, NextRoom)!;
-        return path.Count > 2 ? $"MOVE {path[1]}" : $"SHOOT {mumpusRoom}";
+        var path = Pathfinding<int>.Shortest(currentRoom, mumpusRoom!.Id, NextRoom)!;
+        return path.Count > 2 ? $"MOVE {path[1]}" : $"SHOOT {mumpusRoom.Id}";
     }
 
     static List<Hazard> ReadAdjacentHazards() {
@@ -160,12 +165,29 @@ class Game {
         return true;
     }
 
-    bool TryFindHazard(Hazard hazard, out int room) {
-        room = hazardClues
-                .Where(it => it.Key.hazard == hazard && it.Value.Count == 1)
-                .Select(it => it.Value.First())
-                .FirstOrDefault(-1);
-        return room != -1;
+    Room? LikeliestRoomWith(Hazard hazard) {
+        Dictionary<int, int> candidateClues = [];
+        foreach (var (key, candidates) in hazardClues) {
+            if (key.hazard != hazard) {
+                continue;
+            }
+            if (candidates.Count == 1) {
+                int definiteCandidate = candidates.First();
+                return rooms[definiteCandidate];
+            }
+            foreach (int candidate in candidates) {
+                int clues = candidateClues.GetValueOrDefault(candidate);
+                candidateClues[candidate] = clues + 1;
+            }
+        }
+        for (var clues = 3; clues >= 2; clues--) {
+            if (!candidateClues.ContainsValue(clues)) {
+                continue;
+            }
+            int candidate = candidateClues.First(it => it.Value == clues).Key;
+            return rooms[candidate];
+        }
+        return null;
     }
 
     static Room? LikeliestRoomWith(Hazard hazard, List<Room> candidates) {
