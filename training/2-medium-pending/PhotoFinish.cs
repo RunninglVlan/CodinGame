@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 
 // https://www.codingame.com/contribute/view/15970282b39580bf1e768ed27fcd6e58f05a1f
 var track = new Track();
@@ -32,16 +33,17 @@ class Track {
     public void Race() { }
 
     public void Rank() {
-        for (var _ = 0; _ < racers.Length; _++) {
-            // the name of a racer and its finishing turn, from first to last
-            Console.WriteLine("Comet 41");
+        foreach (var racer in racers.OrderBy(it => it.Turns)) {
+            Console.WriteLine(racer);
         }
     }
 }
 
 record Racer(string Name, int Thrust, int TurnRate) {
     public Point Point { get; set; }
+    public Point Speed { get; set; }
     public int Heading { get; set; }
+    public int Turns { get; set; } = 1;
 
     public static Racer Parse(string[] data) {
         string name = data[0];
@@ -52,6 +54,8 @@ record Racer(string Name, int Thrust, int TurnRate) {
             Heading = heading
         };
     }
+
+    public override string ToString() => $"{Name} {Turns}";
 }
 
 readonly record struct Point(int X, int Y) {
