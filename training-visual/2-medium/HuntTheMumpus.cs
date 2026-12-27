@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 
+// todo: refactor
+// todo: remove debug
 // https://www.codingame.com/training/medium/hunt-the-mumpus
 var game = new Game();
 game.Init();
