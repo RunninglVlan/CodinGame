@@ -141,7 +141,7 @@ class Game {
         // todo: remove from batCount?
         bats.Add(batRoom.Id);
         foreach (var (key, candidates) in hazardClues) {
-            if (key.hazard != Hazard.Bats) {
+            if (key.hazard != Hazard.Bats || !candidates.Contains(batRoom.Id)) {
                 continue;
             }
             // todo: remove all related clues?
