@@ -50,7 +50,7 @@ class Track {
 
     void Turn(Racer racer) {
         racer.Turns++;
-        Debug.Log($"turn: {racer.Turns}");
+        Debug.Log($"turn: {racer.Turns} {racer.Name}");
         var nextBuoy = buoys[racer.NextBuoy];
         double buoyHeading = Vector.Angle(nextBuoy - racer.Point);
         double turn = Vector.Angle(racer.Heading, buoyHeading);
