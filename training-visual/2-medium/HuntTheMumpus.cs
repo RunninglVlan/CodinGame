@@ -16,6 +16,7 @@ class Game {
     readonly HashSet<int> toVisit = [];
     readonly HashSet<int> visited = [];
     readonly HashSet<int> confirmed = [];
+    readonly Dictionary<(Hazard hazard, int source), List<int>> hazardClues = [];
 
     public void Init() {
         string[] inputs = Debug.ReadLine()!.Split(' ');
@@ -35,8 +36,7 @@ class Game {
         var adjacentHazards = ReadAdjacentHazards();
         var room = rooms[currentRoom];
         Visit(room, adjacentRooms, adjacentHazards);
-        var mumpusRoom = LikeliestRoomWith(Hazard.Mumpus, rooms);
-        if (mumpusRoom == null && TryExplore(currentRoom, out int next)) {
+        if (!TryFindHazard(Hazard.Mumpus, out int mumpusRoom) && TryExplore(currentRoom, out int next)) {
             bool enteringBatRoom = confirmed.Contains(next);
             if (enteringBatRoom) {
                 var nextRoom = rooms[next];
@@ -45,8 +45,8 @@ class Game {
             }
             return $"MOVE {next}";
         }
-        var path = Pathfinding<int>.Shortest(currentRoom, mumpusRoom!.Id, NextRoom)!;
-        return path.Count > 2 ? $"MOVE {path[1]}" : $"SHOOT {mumpusRoom.Id}";
+        var path = Pathfinding<int>.Shortest(currentRoom, mumpusRoom, NextRoom)!;
+        return path.Count > 2 ? $"MOVE {path[1]}" : $"SHOOT {mumpusRoom}";
     }
 
     static List<Hazard> ReadAdjacentHazards() {
@@ -72,6 +72,9 @@ class Game {
         if (room.Neighbors.Count == 0) {
             adjacentRooms.ForEach(it => room.Neighbors.Add(it.Id));
             room.IsSafe = true;
+            foreach (var candidates in hazardClues.Values) {
+                candidates.Remove(room.Id);
+            }
         }
         if (adjacentHazards.Count > 0) {
             AddHazardClues(room.Id, adjacentRooms, adjacentHazards);
@@ -88,6 +91,7 @@ class Game {
     void AddHazardClues(int hazardSource, List<Room> adjacentRooms, List<Hazard> adjacentHazards) {
         foreach (var adjacentRoom in adjacentRooms.Where(it => !it.IsSafe)) {
             foreach (var hazard in adjacentHazards) {
+                AddClue(hazard, hazardSource, adjacentRoom.Id);
                 adjacentRoom.AddClue(hazard, hazardSource);
             }
         }
@@ -111,6 +115,14 @@ class Game {
             shafts--;
             unexploredRooms.Remove(shaftRoom);
         }
+    }
+
+    void AddClue(Hazard hazard, int source, int candidate) {
+        var key = (hazard, source);
+        if (!hazardClues.TryGetValue(key, out var candidates)) {
+            hazardClues[key] = candidates = [];
+        }
+        candidates.Add(candidate);
     }
 
     [SuppressMessage("ReSharper", "InvertIf")]
@@ -146,6 +158,14 @@ class Game {
             }
         }
         return true;
+    }
+
+    bool TryFindHazard(Hazard hazard, out int room) {
+        room = hazardClues
+                .Where(it => it.Key.hazard == hazard && it.Value.Count == 1)
+                .Select(it => it.Value.First())
+                .FirstOrDefault(-1);
+        return room != -1;
     }
 
     static Room? LikeliestRoomWith(Hazard hazard, List<Room> candidates) {
