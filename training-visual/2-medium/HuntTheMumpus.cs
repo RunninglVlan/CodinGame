@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 
-// todo: refactor
-// todo: remove debug
 // https://www.codingame.com/training/medium/hunt-the-mumpus
 var game = new Game();
 game.Init();
@@ -28,7 +26,7 @@ class Game {
     }
 
     public string RoundAction() {
-        Debug.Log("confirmed:");
+        Debug.Log("confirmed");
         foreach (var confirmedRoom in confirmed.Select(id => rooms[id])) {
             Debug.Log(confirmedRoom, 1);
         }
@@ -88,10 +86,7 @@ class Game {
     }
 
     void AddHazardClues(int hazardSource, List<Room> adjacentRooms, List<Hazard> adjacentHazards) {
-        foreach (var adjacentRoom in adjacentRooms) {
-            if (adjacentRoom.IsSafe) {
-                continue;
-            }
+        foreach (var adjacentRoom in adjacentRooms.Where(it => !it.IsSafe)) {
             foreach (var hazard in adjacentHazards) {
                 adjacentRoom.AddClue(hazard, hazardSource);
             }
