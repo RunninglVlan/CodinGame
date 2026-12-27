@@ -1,27 +1,50 @@
 ﻿using System;
 
 // https://www.codingame.com/contribute/view/15970282b39580bf1e768ed27fcd6e58f05a1f
-string[] inputs = Debug.ReadLine()!.Split(' ');
-int buoys = int.Clamp(int.Parse(inputs[0]), 2, 8);
-int laps = int.Clamp(int.Parse(inputs[1]), 1, 3);
-for (var _ = 0; _ < buoys; _++) {
-    inputs = Debug.ReadLine()!.Split(' ');
-    int x = int.Clamp(int.Parse(inputs[0]), 0, 16000);
-    int y = int.Clamp(int.Parse(inputs[1]), 0, 9000);
+string[] input = Debug.ReadLine()!.Split(' ');
+int buoyCount = int.Clamp(int.Parse(input[0]), 2, 8);
+var buoys = new Point[buoyCount];
+int laps = int.Clamp(int.Parse(input[1]), 1, 3);
+for (var i = 0; i < buoyCount; i++) {
+    string[] coordinates = Debug.ReadLine()!.Split(' ');
+    buoys[i] = Point.Parse(coordinates[0], coordinates[1]);
 }
-int racers = int.Clamp(int.Parse(Debug.ReadLine()!), 1, 6);
-for (var _ = 0; _ < racers; _++) {
-    inputs = Debug.ReadLine()!.Split(' ');
-    string name = inputs[0];
-    int x = int.Clamp(int.Parse(inputs[1]), 0, 16000);
-    int y = int.Clamp(int.Parse(inputs[2]), 0, 9000);
-    int heading = int.Clamp(int.Parse(inputs[3]), 0, 359);
-    int thrust = int.Clamp(int.Parse(inputs[4]), 1, 100);
-    int turnRate = int.Clamp(int.Parse(inputs[5]), 1, 90);
+int racerCount = int.Clamp(int.Parse(Debug.ReadLine()!), 1, 6);
+var racers = new Racer[racerCount];
+for (var i = 0; i < racerCount; i++) {
+    string[] racerData = Debug.ReadLine()!.Split(' ');
+    var racer = Racer.Parse(racerData);
+    racer.Point = Point.Parse(racerData[1], racerData[2]);
+    racers[i] = racer;
 }
-for (var _ = 0; _ < racers; _++) {
+for (var _ = 0; _ < racerCount; _++) {
     // the name of a racer and its finishing turn, from first to last
     Console.WriteLine("Comet 41");
+}
+
+record Racer(string Name, int Thrust, int TurnRate) {
+    public Point Point { get; set; }
+    public int Heading { get; set; }
+
+    public static Racer Parse(string[] data) {
+        string name = data[0];
+        int heading = int.Clamp(int.Parse(data[3]), 0, 359);
+        int thrust = int.Clamp(int.Parse(data[4]), 1, 100);
+        int turnRate = int.Clamp(int.Parse(data[5]), 1, 90);
+        return new Racer(name, thrust, turnRate) {
+            Heading = heading
+        };
+    }
+}
+
+readonly record struct Point(int X, int Y) {
+    public static Point Parse(string x, string y) {
+        int pointX = int.Clamp(int.Parse(x), 0, 16000);
+        int pointY = int.Clamp(int.Parse(y), 0, 9000);
+        return new Point(pointX, pointY);
+    }
+
+    public override string ToString() => $"({X}, {Y})";
 }
 
 static class Debug {
