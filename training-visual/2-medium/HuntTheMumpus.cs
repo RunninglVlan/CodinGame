@@ -12,10 +12,8 @@ while (true) {
 
 class Game {
     List<Room> rooms = null!;
-    int batCount, shafts;
     readonly HashSet<int> toVisit = [];
     readonly HashSet<int> visited = [];
-    readonly HashSet<int> confirmed = [];
     readonly Dictionary<(Hazard hazard, int source), List<int>> hazardClues = [];
     readonly HashSet<int> bats = [];
 
@@ -23,15 +21,11 @@ class Game {
         string[] inputs = Debug.ReadLine()!.Split(' ');
         int roomCount = int.Clamp(int.Parse(inputs[0]), 8, 30);
         rooms = [.. Enumerable.Range(0, roomCount).Select(id => new Room(id, []))];
-        batCount = int.Clamp(int.Parse(inputs[1]), 0, 11);
-        shafts = int.Clamp(int.Parse(inputs[2]), 0, 6);
+        int.Clamp(int.Parse(inputs[1]), 0, 11); // bats
+        int.Clamp(int.Parse(inputs[2]), 0, 6); // shafts
     }
 
     public string RoundAction() {
-        Debug.Log("confirmed");
-        foreach (var confirmedRoom in confirmed.Select(id => rooms[id])) {
-            Debug.Log(confirmedRoom, 1);
-        }
         Debug.Log("hazardClues");
         foreach (var (hazardSource, candidates) in hazardClues) {
             Debug.Log($"{hazardSource}: {string.Join(", ", candidates)}", 1);
@@ -43,8 +37,7 @@ class Game {
         Visit(room, adjacentRooms, adjacentHazards);
         var mumpusRoom = LikeliestRoomWith(Hazard.Mumpus);
         if (mumpusRoom == null && TryExplore(currentRoom, out int next)) {
-            bool enteringBatRoom = confirmed.Contains(next);
-            if (enteringBatRoom || bats.Contains(next)) {
+            if (bats.Contains(next)) {
                 var nextRoom = rooms[next];
                 nextRoom.HazardClues.Clear();
                 nextRoom.IsSafe = true;
@@ -102,26 +95,6 @@ class Game {
             }
         }
         TryConfirmHazards();
-        // if (TryConfirmHazard(Hazard.Shaft, adjacentRooms, shafts == 1, out _)) {
-        //     shafts--;
-        // }
-        // if (TryConfirmHazard(Hazard.Bats, adjacentRooms, true, out _)) {
-        //     batCount--;
-        // }
-        // var unexploredRooms = rooms
-        //         .Where(it => !visited.Contains(it.Id) && !confirmed.Contains(it.Id) && it.HazardClues.Count > 0)
-        //         .ToList();
-        // if (unexploredRooms.Count != batCount + shafts + 1) {
-        //     return;
-        // }
-        // Debug.Log("enough rooms with hazards");
-        // while (shafts >= 0) {
-        //     if (!TryConfirmHazard(Hazard.Shaft, unexploredRooms, true, out var shaftRoom)) {
-        //         return;
-        //     }
-        //     shafts--;
-        //     unexploredRooms.Remove(shaftRoom);
-        // }
     }
 
     void AddClue(Hazard hazard, int source, int candidate) {
@@ -139,7 +112,6 @@ class Game {
             return;
         }
         Debug.Log($"found hazard: {batRoom}");
-        // todo: remove from batCount?
         bats.Add(batRoom.Id);
         HashSet<int> toVisitCandidates = [];
         foreach (var (key, candidates) in hazardClues) {
@@ -159,40 +131,6 @@ class Game {
                 Debug.Log($"TryConfirmHazards-toVisit: {candidate}");
             }
         }
-    }
-
-    [SuppressMessage("ReSharper", "InvertIf")]
-    bool TryConfirmHazard(Hazard hazard, List<Room> adjacentRooms, bool twoCluesCondition,
-            [MaybeNullWhen(false)] out Room hazardRoom) {
-        hazardRoom = LikeliestRoomWith(hazard, adjacentRooms, 3);
-        if (hazardRoom != null && TryConfirm(hazard, hazardRoom)) {
-            return true;
-        }
-        if (twoCluesCondition) {
-            hazardRoom = LikeliestRoomWith(hazard, adjacentRooms, 2);
-            if (hazardRoom != null && TryConfirm(hazard, hazardRoom)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    bool TryConfirm(Hazard hazard, Room hazardRoom) {
-        if (!confirmed.Add(hazardRoom.Id)) {
-            return false;
-        }
-        Debug.Log($"Confirming {hazard} in {hazardRoom}");
-        foreach (var clueSource in hazardRoom.HazardClues[hazard].Select(id => rooms[id])) {
-            foreach (var room in clueSource.Neighbors.Select(id => rooms[id])) {
-                if (room.Id == hazardRoom.Id) {
-                    continue;
-                }
-                if (room.HazardClues.Count == 0 && toVisit.Add(room.Id)) {
-                    Debug.Log($"TryConfirm-toVisit: {room}", 1);
-                }
-            }
-        }
-        return true;
     }
 
     Room? LikeliestRoomWith(Hazard hazard) {
