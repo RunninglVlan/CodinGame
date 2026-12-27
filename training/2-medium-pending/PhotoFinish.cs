@@ -61,7 +61,7 @@ class Track {
         if (double.Abs(turn) > racer.TurnRate) {
             newHeading = racer.Heading + (turn > 0 ? racer.TurnRate : -racer.TurnRate);
         }
-        racer.Heading = (int)Math.Round(newHeading);
+        racer.Heading = newHeading;
         Debug.Log($"3. Turn: newHeading: {racer.Heading}", 1);
         double headingInRadians = double.DegreesToRadians(racer.Heading);
         var newSpeed = racer.Speed + new Vector(Math.Cos(headingInRadians), Math.Sin(headingInRadians)) * power;
@@ -69,7 +69,6 @@ class Track {
         Debug.Log($"4. Accelerate: newSpeed: {racer.Speed}", 1);
         racer.Point += racer.Speed;
         Debug.Log($"5. Move: newPoint: {racer.Point}", 1);
-        // todo: is squared distance important?
         if (Point.Distance(racer.Point, nextBuoy) < PASSING_DISTANCE) {
             if (racer.NextBuoy == 0) {
                 racer.Laps++;
@@ -95,7 +94,7 @@ class Track {
 record Racer(string Name, int Thrust, int TurnRate) {
     public Point Point { get; set; }
     public Point Speed { get; set; }
-    public int Heading { get; set; }
+    public double Heading { get; set; }
     public int Turns { get; set; }
     public int NextBuoy { get; set; } = 1;
     public int Laps { get; set; }
