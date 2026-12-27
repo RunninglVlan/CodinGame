@@ -39,7 +39,7 @@ class Track {
         List<Racer> active = [.. racers];
         while (active.Count > 0) {
             for (int i = active.Count - 1; i >= 0; i--) {
-                var racer = racers[i];
+                var racer = active[i];
                 Turn(racer);
                 if (racer.Laps == laps) {
                     active.RemoveAt(i);
