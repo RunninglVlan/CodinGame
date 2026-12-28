@@ -13,7 +13,6 @@ while (true) {
 }
 
 class Game {
-    List<Room> rooms = null!;
     readonly HashSet<int> toVisit = [];
     readonly HashSet<int> visited = [];
     readonly Dictionary<(Hazard hazard, int source), List<int>> hazardCandidates = [];
@@ -21,25 +20,22 @@ class Game {
     readonly Dictionary<Hazard, HashSet<int>> hazards = [];
     int currentRoom;
 
-    public Game() {
+    public void Init() {
         foreach (var hazard in Enum.GetValues<Hazard>()) {
             hazards[hazard] = [];
         }
-    }
-
-    public void Init() {
         string[] inputs = Console.ReadLine()!.Split(' ');
         int roomCount = int.Clamp(int.Parse(inputs[0]), 8, 30);
-        rooms = [.. Enumerable.Range(0, roomCount).Select(id => new Room(id, []))];
+        Room.All = [.. Enumerable.Range(0, roomCount).Select(id => new Room(id, []))];
         int.Clamp(int.Parse(inputs[1]), 0, 11); // bats
         int.Clamp(int.Parse(inputs[2]), 0, 6); // shafts
     }
 
     public void Turn() {
-        currentRoom = int.Clamp(int.Parse(Console.ReadLine()!), 0, rooms.Count);
-        List<Room> adjacentRooms = [.. Console.ReadLine()!.Split(' ').Select(int.Parse).Select(id => rooms[id])];
+        currentRoom = int.Clamp(int.Parse(Console.ReadLine()!), 0, Room.All.Length - 1);
+        List<Room> adjacentRooms = [.. Console.ReadLine()!.Split(' ').Select(int.Parse).Select(id => Room.All[id])];
         var adjacentHazards = ReadAdjacentHazards();
-        var room = rooms[currentRoom];
+        var room = Room.All[currentRoom];
         if (!visited.Add(room.Id)) {
             return;
         }
@@ -131,7 +127,7 @@ class Game {
             if (hazards[hazard].Contains(definiteCandidate)) {
                 continue;
             }
-            return rooms[definiteCandidate];
+            return Room.All[definiteCandidate];
         }
         var hazardClues = candidateClues
                 .Where(it => it.Key.hazard == hazard)
@@ -141,7 +137,7 @@ class Game {
                 continue;
             }
             int candidate = hazardClues.First(it => it.Value == clues).Key;
-            return rooms[candidate];
+            return Room.All[candidate];
         }
         return null;
     }
@@ -152,7 +148,7 @@ class Game {
             int next = ExploreNext(currentRoom);
             return MoveTo(next);
         }
-        var path = Pathfinding<int>.Shortest(currentRoom, mumpusRoom, NextRoom)!;
+        var path = Pathfinding<int>.Shortest(currentRoom, mumpusRoom, Room.Next)!;
         return path.Count > 2 ? MoveTo(path[1]) : $"SHOOT {mumpusRoom}";
 
         string MoveTo(int id) => $"MOVE {id}";
@@ -160,7 +156,7 @@ class Game {
 
     int ExploreNext(int current) {
         foreach (int nextRoom in NextRoomsToVisit()) {
-            var path = Pathfinding<int>.Shortest(current, nextRoom, NextRoom);
+            var path = Pathfinding<int>.Shortest(current, nextRoom, Room.Next);
             if (path == null) {
                 continue;
             }
@@ -179,7 +175,7 @@ class Game {
         }
         var batCandidates = CandidatesWith(Hazard.Bats);
         var mumpusCandidates = CandidatesWith(Hazard.Mumpus);
-        var unexplored = rooms
+        var unexplored = Room.All
                 .Select(it => it.Id)
                 .Where(id => !visited.Contains(id) && !hazards.Values.Any(it => it.Contains(id)))
                 .OrderBy(mumpusCandidates.Contains)
@@ -193,11 +189,12 @@ class Game {
             return [.. hazardCandidates.Where(it => it.Key.hazard == hazard).SelectMany(it => it.Value)];
         }
     }
-
-    IEnumerable<int> NextRoom(int current) => rooms[current].Neighbors;
 }
 
-record Room(int Id, HashSet<int> Neighbors);
+record Room(int Id, HashSet<int> Neighbors) {
+    public static Room[] All { get; set; } = null!;
+    public static IEnumerable<int> Next(int current) => All[current].Neighbors;
+}
 
 enum Hazard {
     Bats,
