@@ -14,7 +14,7 @@ class Game {
     List<Room> rooms = null!;
     readonly HashSet<int> toVisit = [];
     readonly HashSet<int> visited = [];
-    readonly Dictionary<(Hazard hazard, int source), List<int>> hazardClues = [];
+    readonly Dictionary<(Hazard hazard, int source), List<int>> hazardCandidates = [];
     readonly Dictionary<Hazard, HashSet<int>> hazards = new() { { Hazard.Bats, [] }, { Hazard.Mumpus, [] } };
 
     public void Init() {
@@ -67,7 +67,7 @@ class Game {
         if (room.Neighbors.Count == 0) {
             adjacentRooms.ForEach(it => room.Neighbors.Add(it.Id));
             room.IsSafe = true;
-            foreach (var candidates in hazardClues.Values) {
+            foreach (var candidates in hazardCandidates.Values) {
                 candidates.Remove(room.Id);
             }
         }
@@ -90,8 +90,8 @@ class Game {
                 adjacentRoom.AddClue(hazard, hazardSource);
             }
         }
-        Debug.Log("hazardClues");
-        foreach (var (key, candidates) in hazardClues) {
+        Debug.Log("hazardCandidates");
+        foreach (var (key, candidates) in hazardCandidates) {
             Debug.Log($"{key}: {string.Join(", ", candidates)}", 1);
         }
         Debug.Log("hazards");
@@ -105,8 +105,8 @@ class Game {
 
     void AddClue(Hazard hazard, int source, int candidate) {
         var key = (hazard, source);
-        if (!hazardClues.TryGetValue(key, out var candidates)) {
-            hazardClues[key] = candidates = [];
+        if (!hazardCandidates.TryGetValue(key, out var candidates)) {
+            hazardCandidates[key] = candidates = [];
         }
         // todo
         // if (hazards[hazard].Contains(candidate)) {
@@ -125,17 +125,17 @@ class Game {
         Debug.Log($"found hazard {hazard} in {hazardRoom}");
         hazards[hazard].Add(hazardRoom.Id);
         HashSet<int> toVisitCandidates = [];
-        foreach (var (key, candidates) in hazardClues) {
+        foreach (var (key, candidates) in hazardCandidates) {
             if (key.hazard != hazard || !candidates.Contains(hazardRoom.Id)) {
                 continue;
             }
             foreach (int candidate in candidates.Where(it => it != hazardRoom.Id)) {
                 toVisitCandidates.Add(candidate);
             }
-            hazardClues.Remove(key);
+            hazardCandidates.Remove(key);
         }
         foreach (int candidate in toVisitCandidates) {
-            if (hazardClues.Values.Any(it => it.Contains(candidate))) {
+            if (hazardCandidates.Values.Any(it => it.Contains(candidate))) {
                 continue;
             }
             if (toVisit.Add(candidate)) {
@@ -146,7 +146,7 @@ class Game {
 
     Room? LikeliestRoomWith(Hazard hazard) {
         Dictionary<int, int> candidateClues = [];
-        foreach (var (key, candidates) in hazardClues) {
+        foreach (var (key, candidates) in hazardCandidates) {
             if (key.hazard != hazard) {
                 continue;
             }
@@ -171,7 +171,7 @@ class Game {
 
     Room? LikeliestRoomWithV2(Hazard hazard) {
         Dictionary<(Hazard hazard, int candidate), int> candidateClues = [];
-        foreach (var (sourceKey, candidates) in hazardClues) {
+        foreach (var (sourceKey, candidates) in hazardCandidates) {
             foreach (int candidate in candidates) {
                 var candidateKey = (sourceKey.hazard, candidate);
                 int clues = candidateClues.GetValueOrDefault(candidateKey);
