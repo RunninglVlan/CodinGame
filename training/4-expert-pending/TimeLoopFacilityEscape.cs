@@ -496,8 +496,8 @@ static class Cell {
 
     public static bool IsSwitch(char c) => char.IsLower(c);
     public static bool IsDoor(char c) => c is not (START or EXIT) && char.IsUpper(c);
-    public static char ToSwitch(char c) => char.ToLower(c);
-    public static char ToDoor(char c) => char.ToUpper(c);
+    public static char ToSwitch(char c) => char.ToLowerInvariant(c);
+    public static char ToDoor(char c) => char.ToUpperInvariant(c);
 }
 
 record Node(char Id, Point Point) {
