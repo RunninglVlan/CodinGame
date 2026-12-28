@@ -132,7 +132,10 @@ class Facility : IGame<GhostState> {
 
     readonly int width, height;
     readonly int maxLoops;
-    readonly Dictionary<Point, char> walkableGrid = [];
+
+    /// Walkable grid
+    readonly Dictionary<Point, char> grid = [];
+
     readonly Dictionary<char, Node> graph = [];
     Point start, exit;
     readonly Dictionary<(string, char), List<Point>?> pathsFromStart = [];
@@ -156,7 +159,7 @@ class Facility : IGame<GhostState> {
                     continue;
                 }
                 var point = new Point(x, y);
-                walkableGrid[point] = cell;
+                grid[point] = cell;
                 if (cell == Cell.START) {
                     start = point;
                 } else if (cell == Cell.EXIT) {
@@ -167,7 +170,7 @@ class Facility : IGame<GhostState> {
     }
 
     public void BuildConnections() {
-        foreach ((var point, char cell) in walkableGrid) {
+        foreach ((var point, char cell) in grid) {
             if (cell is not Cell.FLOOR) {
                 graph.Add(cell, new Node(cell, point));
             }
@@ -179,8 +182,7 @@ class Facility : IGame<GhostState> {
                 }
                 var path = Pathfinding<Point>.Shortest(nodeI.Point, nodeJ.Point, current => Screen.Directions4
                         .Select(it => current + it)
-                        .Where(it => it == nodeJ.Point
-                                || walkableGrid.TryGetValue(it, out char cell) && !Cell.IsDoor(cell)));
+                        .Where(it => it == nodeJ.Point || grid.TryGetValue(it, out char cell) && !Cell.IsDoor(cell)));
                 if (path == null) {
                     continue;
                 }
@@ -192,7 +194,7 @@ class Facility : IGame<GhostState> {
 
     public GhostState ReachExit() {
         var startState = new GhostState([], []);
-        startState.AddTarget(walkableGrid[exit]);
+        startState.AddTarget(grid[exit]);
         return stateSearch.FindBest(startState)!;
     }
 
@@ -229,7 +231,7 @@ class Facility : IGame<GhostState> {
 
         List<char> Switches(List<Point> loop) {
             var cells = loop
-                    .Select(it => walkableGrid[it])
+                    .Select(it => grid[it])
                     .Where(it => Cell.IsSwitch(it) || Cell.IsDoor(it))
                     .ToList();
             for (int i = cells.Count - 1; i >= 0; i--) {
@@ -292,7 +294,7 @@ class Facility : IGame<GhostState> {
         return Screen.Directions4
                 .Select(it => current + it)
                 .Where(it => {
-                    if (!walkableGrid.TryGetValue(it, out char cell)) {
+                    if (!grid.TryGetValue(it, out char cell)) {
                         return false;
                     }
                     return !Cell.IsDoor(cell) || unlockedDoors.Contains(cell);
@@ -352,7 +354,7 @@ class Facility : IGame<GhostState> {
         var unlockedDoors = UnlockedDoors(state.Loops);
         var cacheKey = (string.Concat(unlockedDoors), target);
         if (!pathsFromStart.TryGetValue(cacheKey, out var loop)) {
-            loop = Pathfinding<Point>.Shortest(start, it => walkableGrid[it] == target, it => Next(it, unlockedDoors));
+            loop = Pathfinding<Point>.Shortest(start, it => grid[it] == target, it => Next(it, unlockedDoors));
             pathsFromStart[cacheKey] = loop;
         }
         Perf.Stop("FindTarget.Path");
@@ -379,15 +381,15 @@ class Facility : IGame<GhostState> {
         var unlockedDoors = UnlockedDoors(state.Loops.SkipLast(1));
         var cacheKey = (source, string.Concat(unlockedDoors), target);
         if (!pathsFromSource.TryGetValue(cacheKey, out var loop)) {
-            loop = Pathfinding<Point>.Shortest(source, it => walkableGrid[it] == target, it => Next(it, unlockedDoors))!;
+            loop = Pathfinding<Point>.Shortest(source, it => grid[it] == target, it => Next(it, unlockedDoors))!;
             pathsFromSource[cacheKey] = loop;
         }
         Perf.Stop("FindTargetAndCombine.Path");
-        if (loop == null || loop.Any(it => walkableGrid[it] == Cell.ToDoor(walkableGrid[source]))) {
+        if (loop == null || loop.Any(it => grid[it] == Cell.ToDoor(grid[source]))) {
             return null;
         }
         var copy = state.Copy();
-        Debug.Log($"found {target} from {walkableGrid[source]} using {GhostState.Actions(loop)} (depth {depth})",
+        Debug.Log($"found {target} from {grid[source]} using {GhostState.Actions(loop)} (depth {depth})",
                 depth + 1, ConsoleColor.Blue);
         loop = [.. copy.Loops.Last(), .. loop.Skip(1)];
         Debug.Log($"combined: {GhostState.Actions(loop)} (depth {depth})", depth + 2, ConsoleColor.Blue);
@@ -434,7 +436,7 @@ class Facility : IGame<GhostState> {
     HashSet<char> UnlockedDoors(IEnumerable<List<Point>> loops) {
         var unlockedDoors = loops
                 .SelectMany(it => it)
-                .Select(it => walkableGrid[it])
+                .Select(it => grid[it])
                 .Where(Cell.IsSwitch)
                 .Select(Cell.ToDoor);
         return [.. unlockedDoors];
@@ -479,7 +481,7 @@ class Facility : IGame<GhostState> {
         }
         Perf.Stop("PathsTo.Processing");
         foreach (var path in pathsToTarget) {
-            Debug.Log(string.Join('-', path.Select(it => walkableGrid[it.Point])), depth + 2);
+            Debug.Log(string.Join('-', path.Select(it => grid[it.Point])), depth + 2);
         }
         return pathsToTargets[target] = pathsToTarget;
 
