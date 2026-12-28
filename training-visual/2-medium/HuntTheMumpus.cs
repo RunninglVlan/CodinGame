@@ -8,7 +8,8 @@ using System.Linq;
 var game = new Game();
 game.Init();
 while (true) {
-    Console.WriteLine(game.RoundAction());
+    game.Turn();
+    Console.WriteLine(game.Action());
 }
 
 class Game {
@@ -18,6 +19,7 @@ class Game {
     readonly Dictionary<(Hazard hazard, int source), List<int>> hazardCandidates = [];
     readonly Dictionary<(Hazard hazard, int candidate), int> candidateClues = [];
     readonly Dictionary<Hazard, HashSet<int>> hazards = [];
+    int currentRoom;
 
     public Game() {
         foreach (var hazard in Enum.GetValues<Hazard>()) {
@@ -33,40 +35,11 @@ class Game {
         int.Clamp(int.Parse(inputs[2]), 0, 6); // shafts
     }
 
-    public string RoundAction() {
-        int currentRoom = int.Clamp(int.Parse(Console.ReadLine()!), 0, rooms.Count);
+    public void Turn() {
+        currentRoom = int.Clamp(int.Parse(Console.ReadLine()!), 0, rooms.Count);
         List<Room> adjacentRooms = [.. Console.ReadLine()!.Split(' ').Select(int.Parse).Select(id => rooms[id])];
         var adjacentHazards = ReadAdjacentHazards();
         var room = rooms[currentRoom];
-        Visit(room, adjacentRooms, adjacentHazards);
-        int mumpusRoom = hazards[Hazard.Mumpus].FirstOrDefault(-1);
-        if (mumpusRoom == -1) {
-            int next = ExploreNext(currentRoom);
-            return MoveTo(next);
-        }
-        var path = Pathfinding<int>.Shortest(currentRoom, mumpusRoom, NextRoom)!;
-        return path.Count > 2 ? MoveTo(path[1]) : $"SHOOT {mumpusRoom}";
-
-        string MoveTo(int id) => $"MOVE {id}";
-    }
-
-    static List<Hazard> ReadAdjacentHazards() {
-        const string isAround = "1";
-        string[] adjacentHazards = Console.ReadLine()!.Split(' ');
-        List<Hazard> hazards = [];
-        if (adjacentHazards[0] == isAround) {
-            hazards.Add(Hazard.Bats);
-        }
-        if (adjacentHazards[1] == isAround) {
-            hazards.Add(Hazard.Shaft);
-        }
-        if (adjacentHazards[2] == isAround) {
-            hazards.Add(Hazard.Mumpus);
-        }
-        return hazards;
-    }
-
-    void Visit(Room room, List<Room> adjacentRooms, List<Hazard> adjacentHazards) {
         if (!visited.Add(room.Id)) {
             return;
         }
@@ -83,6 +56,22 @@ class Game {
                 toVisit.Add(adjacentRoom);
             }
         }
+    }
+
+    static List<Hazard> ReadAdjacentHazards() {
+        const string isAround = "1";
+        string[] adjacentHazards = Console.ReadLine()!.Split(' ');
+        List<Hazard> hazards = [];
+        if (adjacentHazards[0] == isAround) {
+            hazards.Add(Hazard.Bats);
+        }
+        if (adjacentHazards[1] == isAround) {
+            hazards.Add(Hazard.Shaft);
+        }
+        if (adjacentHazards[2] == isAround) {
+            hazards.Add(Hazard.Mumpus);
+        }
+        return hazards;
     }
 
     void AddHazardClues(int hazardSource, List<Room> adjacentRooms, List<Hazard> adjacentHazards) {
@@ -155,6 +144,18 @@ class Game {
             return rooms[candidate];
         }
         return null;
+    }
+
+    public string Action() {
+        int mumpusRoom = hazards[Hazard.Mumpus].FirstOrDefault(-1);
+        if (mumpusRoom == -1) {
+            int next = ExploreNext(currentRoom);
+            return MoveTo(next);
+        }
+        var path = Pathfinding<int>.Shortest(currentRoom, mumpusRoom, NextRoom)!;
+        return path.Count > 2 ? MoveTo(path[1]) : $"SHOOT {mumpusRoom}";
+
+        string MoveTo(int id) => $"MOVE {id}";
     }
 
     int ExploreNext(int current) {
