@@ -12,8 +12,8 @@ Test.StepEnabled = false;
 // Debug.Enabled = true;
 Debug.Group = 1;
 Assert.Throw = true;
-// Test.From = "41 The Seven-Gate Barrier";
-Test.Until = "41 The Seven-Gate Barrier";
+Test.From = "41 The Seven-Gate Barrier";
+Test.Until = "43 The Switchboard";
 Test.Run(expected => {
 #endif
     // Navigate through a facility to reach the extraction point by coordinating robot actions across multiple time loops
@@ -446,11 +446,15 @@ class Facility : IGame<GhostState> {
             return paths;
         }
         Debug.Log($"can't find {target}, paths that lead there (depth {depth}):", depth + 1);
+        Perf.Start("PathsTo.Shortest");
         var shortest = Pathfinding<Node>.Shortest(graph[Cell.START], graph[target], NextNode)!;
+        Perf.Stop("PathsTo.Shortest");
+        Perf.Start("PathsTo.All");
         var pathsToTarget = Pathfinding<Node>.All(graph[Cell.START], graph[target], NextNode)
                 .Where(it => it.Count <= shortest.Count + 1)
                 .ToList();
-        Perf.Start("PathsTo");
+        Perf.Stop("PathsTo.All");
+        Perf.Start("PathsTo.Processing");
         List<List<Node>> allPaths = [.. pathsToTarget.OrderBy(it => it.Count)];
         pathsToTarget = [.. allPaths];
         for (var i = 0; i < pathsToTarget.Count; i++) {
@@ -475,7 +479,7 @@ class Facility : IGame<GhostState> {
                 break;
             }
         }
-        Perf.Stop("PathsTo");
+        Perf.Stop("PathsTo.Processing");
         foreach (var path in pathsToTarget) {
             Debug.Log(string.Join('-', path.Select(it => walkableGrid[it.Point])), depth + 2);
         }
