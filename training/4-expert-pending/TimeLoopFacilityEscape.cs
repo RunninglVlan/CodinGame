@@ -358,7 +358,9 @@ class Facility : IGame<GhostState> {
         var cacheKey = (string.Concat(unlockedDoors), target);
         if (!pathsFromStart.TryGetValue(cacheKey, out var loop)) {
             Perf.Start("FindTarget.Shortest");
-            loop = Pathfinding<Point>.Shortest(start, it => grid[it] == target, it => Next(it, unlockedDoors));
+            // loop = Pathfinding<Point>.Shortest(start, it => grid[it] == target, it => Next(it, unlockedDoors));
+            var end = grid.First(it => it.Value == target).Key;
+            loop = CostPathfinding<Point>.Shortest(start, end, (it, _) => Next(it, unlockedDoors).Select(next => (next, 1)), Point.ManhattanDistance)?.Item1;
             Perf.Stop("FindTarget.Shortest");
             pathsFromStart[cacheKey] = loop;
         }
@@ -387,7 +389,9 @@ class Facility : IGame<GhostState> {
         var cacheKey = (source, string.Concat(unlockedDoors), target);
         if (!pathsFromSource.TryGetValue(cacheKey, out var loop)) {
             Perf.Start("FindTargetAndCombine.Shortest");
-            loop = Pathfinding<Point>.Shortest(source, it => grid[it] == target, it => Next(it, unlockedDoors))!;
+            // loop = Pathfinding<Point>.Shortest(source, it => grid[it] == target, it => Next(it, unlockedDoors))!;
+            var end = grid.First(it => it.Value == target).Key;
+            loop = CostPathfinding<Point>.Shortest(source, end, (it, _) => Next(it, unlockedDoors).Select(next => (next, 1)), Point.ManhattanDistance)?.Item1;
             Perf.Stop("FindTargetAndCombine.Shortest");
             pathsFromSource[cacheKey] = loop;
         }
@@ -522,6 +526,10 @@ record Node(char Id, Point Point) {
 }
 
 readonly record struct Point(int X, int Y) {
+    public static int ManhattanDistance(Point a, Point b) {
+        return int.Abs(a.X - b.X) + int.Abs(a.Y - b.Y);
+    }
+
     public static Point operator +(Point a, Point b) => new(a.X + b.X, a.Y + b.Y);
     public static Point operator -(Point a, Point b) => new(a.X - b.X, a.Y - b.Y);
 
@@ -545,17 +553,17 @@ static class Screen {
     };
 }
 
-class CostPathfinding<T>(IGraph<T> graph) where T : IEquatable<T> {
-    readonly Dictionary<T, Node> nodes = new();
-    readonly PriorityQueue<Node, (int, int)> queue = new();
+static class CostPathfinding<T> where T : IEquatable<T> {
+    public delegate IEnumerable<(T, int cost)> Next(T current, T end);
+    public delegate int Heuristic(T current, T end);
 
     /// A*
-    public (List<T>, int cost)? Path(T start, T end) {
-        nodes.Clear();
-        queue.Clear();
+    public static (List<T>, int cost)? Shortest(T start, T end, Next getNext, Heuristic heuristic) {
+        Dictionary<T, Node> nodes = [];
+        PriorityQueue<Node, (int, int)> queue = new();
         var startNode = new Node(start) {
             gCost = 0,
-            hCost = graph.Heuristic(start, end)
+            hCost = heuristic(start, end)
         };
         nodes.Add(start, startNode);
         queue.Enqueue(startNode, startNode.Priority);
@@ -569,9 +577,9 @@ class CostPathfinding<T>(IGraph<T> graph) where T : IEquatable<T> {
             if (current.value.Equals(end)) {
                 return (Reconstruct(startNode, current), current.gCost);
             }
-            foreach ((var value, int cost) in graph.Next(current.value, end)) {
-                if (!nodes.TryGetValue(value, out var next)) {
-                    nodes.Add(value, next = new Node(value));
+            foreach ((var nextValue, int cost) in getNext(current.value, end)) {
+                if (!nodes.TryGetValue(nextValue, out var next)) {
+                    nodes.Add(nextValue, next = new Node(nextValue));
                 }
                 if (next.isClosed) {
                     continue;
@@ -581,7 +589,7 @@ class CostPathfinding<T>(IGraph<T> graph) where T : IEquatable<T> {
                     continue;
                 }
                 next.gCost = gCost;
-                next.hCost = graph.Heuristic(value, end);
+                next.hCost = heuristic(nextValue, end);
                 next.parent = current;
                 queue.Enqueue(next, next.Priority);
                 next.isOpen = true;
@@ -597,6 +605,7 @@ class CostPathfinding<T>(IGraph<T> graph) where T : IEquatable<T> {
             path.Add(node.value);
             node = node.parent;
         }
+        path.Add(start.value);
         path.Reverse();
         return path;
     }
@@ -616,11 +625,6 @@ class CostPathfinding<T>(IGraph<T> graph) where T : IEquatable<T> {
         int FCost => gCost + hCost;
         public (int, int) Priority => (FCost, hCost);
     }
-}
-
-interface IGraph<T> {
-    IEnumerable<(T, int cost)> Next(T current, T end);
-    int Heuristic(T start, T end);
 }
 
 static class Pathfinding<T> where T : IEquatable<T> {
