@@ -8,7 +8,7 @@ using System.Text;
 
 #if DEBUG
 Test.StepEnabled = false;
-Debug.Enabled = true;
+Debug.Enabled = false;
 Debug.GroupMask = LogGroups.GHOST_STATE | LogGroups.PATHS_TO;
 Debug.Forward = (line, tab, color) => Test.Log(line, tab, color: color);
 Assert.Throw = true;
@@ -674,7 +674,7 @@ static class LogGroups {
 static class Debug {
     const int TAB_LENGTH = 2;
 
-    public static bool Enabled { get; set; }
+    public static bool Enabled { get; set; } = true;
 
     /// Usage: <code>Debug.GroupMask = LogGroups.GHOST_STATE | LogGroups.PATHS_TO</code>
     public static uint GroupMask { get; set; }
