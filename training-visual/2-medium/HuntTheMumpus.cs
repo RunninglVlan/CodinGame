@@ -121,12 +121,10 @@ class Game {
     [SuppressMessage("ReSharper", "ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator")]
     void TryConfirmHazard(Hazard hazard) {
         var hazardRoom = LikeliestRoomWith(hazard);
-        // todo
-        if (hazardRoom == null /*|| !hazards[hazard].Add(hazardRoom.Id)*/) {
+        if (hazardRoom == null || !hazards[hazard].Add(hazardRoom.Id)) {
             return;
         }
         Debug.Log($"found {hazard} in {hazardRoom.Id}");
-        hazards[hazard].Add(hazardRoom.Id);
         HashSet<int> toVisitCandidates = [];
         foreach (var (key, candidates) in hazardCandidates) {
             if (key.hazard != hazard || !candidates.Contains(hazardRoom.Id)) {
