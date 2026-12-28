@@ -37,7 +37,6 @@ Test.Run(expected => {
 record GhostState(List<List<Point>> Loops, List<char> Targets) : IState<GhostState> {
     public string Steps { get; private set; } = string.Empty;
     public string Info { get; set; } = string.Empty;
-    public HashSet<char>? UnlockedDoors { get; set; }
 
     public GhostState Copy() {
         return new GhostState([.. Loops.Select(it => it.ToList())], [.. Targets]) {
@@ -138,7 +137,7 @@ class Facility : IGame<GhostState> {
     readonly Dictionary<char, Node> graph = [];
     Point start, exit;
     readonly Dictionary<(string, char), List<Point>?> pathsFromStart = [];
-    readonly Dictionary<(Point, string, char), List<Point>> pathsFromSource = [];
+    readonly Dictionary<(Point, string, char), List<Point>?> pathsFromSource = [];
     readonly Dictionary<char, List<List<Node>>> pathsToTargets = [];
 
     public Facility(int width, int height, int maxLoops) {
@@ -290,8 +289,7 @@ class Facility : IGame<GhostState> {
         return false;
     }
 
-    IEnumerable<Point> Next(Point current, GhostState state) {
-        var unlockedDoors = UnlockedDoors(state);
+    IEnumerable<Point> Next(Point current, HashSet<char> unlockedDoors) {
         return Screen.Directions4
                 .Select(it => current + it)
                 .Where(it => {
@@ -329,7 +327,7 @@ class Facility : IGame<GhostState> {
         if (foundTarget && depth > 0) {
             yield break;
         }
-        var unlockedDoors = UnlockedDoors(current);
+        var unlockedDoors = UnlockedDoors(current.Loops);
         char unreachableTarget = current.Targets.Last();
         foreach (var path in PathsTo(unreachableTarget, current, depth)) {
             var doors = path.Skip(1).SkipLast(1)
@@ -352,9 +350,10 @@ class Facility : IGame<GhostState> {
         char target = state.Targets[index];
         Debug.Log($"searching {target} (depth {depth})", depth);
         Perf.Start("FindTarget.Path");
-        var cacheKey = (string.Concat(UnlockedDoors(state)), target);
+        var unlockedDoors = UnlockedDoors(state.Loops);
+        var cacheKey = (string.Concat(unlockedDoors), target);
         if (!pathsFromStart.TryGetValue(cacheKey, out var loop)) {
-            loop = Pathfinding<Point>.Shortest(start, it => walkableGrid[it] == target, it => Next(it, state));
+            loop = Pathfinding<Point>.Shortest(start, it => walkableGrid[it] == target, it => Next(it, unlockedDoors));
             pathsFromStart[cacheKey] = loop;
         }
         Perf.Stop("FindTarget.Path");
@@ -378,13 +377,14 @@ class Facility : IGame<GhostState> {
         var source = state.Loops.Last().Last();
         char target = state.Targets[index];
         Perf.Start("FindTargetAndCombine.Path");
-        var cacheKey = (source, string.Concat(UnlockedDoors(state)), target);
+        var unlockedDoors = UnlockedDoors(state.Loops.SkipLast(1));
+        var cacheKey = (source, string.Concat(unlockedDoors), target);
         if (!pathsFromSource.TryGetValue(cacheKey, out var loop)) {
-            loop = Pathfinding<Point>.Shortest(source, it => walkableGrid[it] == target, it => Next(it, state))!;
+            loop = Pathfinding<Point>.Shortest(source, it => walkableGrid[it] == target, it => Next(it, unlockedDoors))!;
             pathsFromSource[cacheKey] = loop;
         }
         Perf.Stop("FindTargetAndCombine.Path");
-        if (loop.Any(it => walkableGrid[it] == Cell.ToDoor(walkableGrid[source]))) {
+        if (loop == null || loop.Any(it => walkableGrid[it] == Cell.ToDoor(walkableGrid[source]))) {
             return null;
         }
         var copy = state.Copy();
@@ -432,17 +432,13 @@ class Facility : IGame<GhostState> {
         }
     }
 
-    HashSet<char> UnlockedDoors(GhostState state) {
-        if (state.UnlockedDoors != null) {
-            return state.UnlockedDoors;
-        }
-        var unlockedDoors = state.Loops
+    HashSet<char> UnlockedDoors(IEnumerable<List<Point>> loops) {
+        var unlockedDoors = loops
                 .SelectMany(it => it)
                 .Select(it => walkableGrid[it])
                 .Where(Cell.IsSwitch)
-                .Select(Cell.ToDoor)
-                .ToHashSet();
-        return state.UnlockedDoors = unlockedDoors;
+                .Select(Cell.ToDoor);
+        return [.. unlockedDoors];
     }
 
     List<List<Node>> PathsTo(char target, GhostState state, int depth) {
@@ -469,7 +465,8 @@ class Facility : IGame<GhostState> {
         // todo: refactor
         if (pathsToTarget.Count > 0) {
             int length = pathsToTarget.First().Count;
-            Func<Point, IEnumerable<Point>> next = it => Next(it, state);
+            var unlockedDoors = UnlockedDoors(state.Loops);
+            Func<Point, IEnumerable<Point>> next = it => Next(it, unlockedDoors);
             // #21 validator barely passes, choose both shortest paths instead?
             var nextShortest = allPaths.Where(it => it.Count == length + 1)
                     .OrderBy(it => Pathfinding<Point>.Shortest(it[^2].Point, it[^1].Point, next)!.Count);
