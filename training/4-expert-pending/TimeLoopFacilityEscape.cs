@@ -679,6 +679,7 @@ static class Debug {
     /// Usage: <code>Debug.GroupMask = LogGroups.GHOST_STATE | LogGroups.PATHS_TO</code>
     public static uint GroupMask { get; set; }
 
+    /// Usage: <code>Debug.Forward = (line, tab, color) => Test.Log(line, tab, color: color)</code>
     public static Action<object?, int, ConsoleColor?>? Forward { get; set; }
 
     /// Reads the line from Console and also writes it to Console.Error
