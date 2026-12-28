@@ -7,13 +7,12 @@ using System.Linq;
 using System.Text;
 
 #if DEBUG
-Test.LogEnabled = false;
 Test.StepEnabled = false;
 // Debug.Enabled = true;
 Debug.Group = 1;
 Assert.Throw = true;
-Test.From = "41 The Seven-Gate Barrier";
-Test.Until = "43 The Switchboard";
+Test.From = "09 Tumbler";
+Test.Until = "10 Validator 5";
 Test.Run(expected => {
 #endif
     // Navigate through a facility to reach the extraction point by coordinating robot actions across multiple time loops
