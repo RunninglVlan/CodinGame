@@ -10,6 +10,7 @@ using System.Text;
 Test.StepEnabled = false;
 Debug.Enabled = true;
 Debug.GroupMask = LogGroups.GHOST_STATE | LogGroups.PATHS_TO;
+Debug.Forward = (line, tab, color) => Test.Log(line, tab, color: color);
 Assert.Throw = true;
 Test.From = "09 Tumbler";
 Test.Until = "10 Validator 5";
@@ -678,6 +679,8 @@ static class Debug {
     /// Usage: <code>Debug.GroupMask = LogGroups.GHOST_STATE | LogGroups.PATHS_TO</code>
     public static uint GroupMask { get; set; }
 
+    public static Action<object?, int, ConsoleColor?>? Forward { get; set; }
+
     /// Reads the line from Console and also writes it to Console.Error
     public static string? ReadLine() {
         string? line = Console.ReadLine();
@@ -692,11 +695,13 @@ static class Debug {
         if (GroupMask != 0 && (GroupMask & group) == 0) {
             return;
         }
+        if (Forward != null) {
+            Forward(line, tab, color);
+            return;
+        }
         Console.ForegroundColor = color ?? ConsoleColor.Red;
         var padding = new string(' ', tab * TAB_LENGTH);
-        var log = $"{padding}{line}";
-        // Console.Error.WriteLine(log);
-        Test.Log(log, color: color);
+        Console.Error.WriteLine($"{padding}{line}");
         Console.ResetColor();
     }
 }
