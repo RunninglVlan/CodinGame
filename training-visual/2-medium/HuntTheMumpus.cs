@@ -163,6 +163,10 @@ class Game {
                 candidateClues[candidate] = clues + 1;
             }
         }
+        Debug.Log($"candidateClues: {hazard}");
+        foreach ((int candidate, int clues) in candidateClues) {
+            Debug.Log($"{candidate}: {clues}", 1);
+        }
         for (var clues = 3; clues >= 2; clues--) {
             if (!candidateClues.ContainsValue(clues)) {
                 continue;
