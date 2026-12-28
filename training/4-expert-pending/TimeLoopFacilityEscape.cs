@@ -477,7 +477,7 @@ class Facility : IGame<GhostState> {
         if (pathsToTarget.Count > 0) {
             int length = pathsToTarget.First().Count;
             var unlockedDoors = UnlockedDoors(state.Loops);
-            Func<Point, IEnumerable<Point>> next = it => Next(it, unlockedDoors);
+            Pathfinding<Point>.Next next = it => Next(it, unlockedDoors);
             // #21 validator barely passes, choose both shortest paths instead?
             var nextShortest = allPaths.Where(it => it.Count == length + 1)
                     .OrderBy(it => Pathfinding<Point>.Shortest(it[^2].Point, it[^1].Point, next)!.Count);
@@ -546,13 +546,15 @@ static class Screen {
 }
 
 static class Pathfinding<T> where T : IEquatable<T> {
+    public delegate IEnumerable<T> Next(T current);
+
     /// BFS to end
-    public static List<T>? Shortest(T start, T end, Func<T, IEnumerable<T>> getNext) {
+    public static List<T>? Shortest(T start, T end, Next getNext) {
         return Shortest(start, it => it.Equals(end), getNext);
     }
 
     /// BFS to endPredicate
-    public static List<T>? Shortest(T start, Predicate<T> endPredicate, Func<T, IEnumerable<T>> getNext) {
+    public static List<T>? Shortest(T start, Predicate<T> endPredicate, Next getNext) {
         Dictionary<T, T> parents = [];
         Queue<T> queue = [];
         HashSet<T> visited = [];
@@ -586,13 +588,11 @@ static class Pathfinding<T> where T : IEquatable<T> {
     }
 
     /// DFS
-    public static IEnumerable<List<T>> All(T start, T end,
-            Func<T, IEnumerable<T>> getNext, int maxLength = int.MaxValue) {
+    public static IEnumerable<List<T>> All(T start, T end, Next getNext, int maxLength = int.MaxValue) {
         return All(start, end, getNext, [start], [start], maxLength);
     }
 
-    static IEnumerable<List<T>> All(T current, T end,
-            Func<T, IEnumerable<T>> getNext, List<T> path, HashSet<T> visited, int maxLength) {
+    static IEnumerable<List<T>> All(T current, T end, Next getNext, List<T> path, HashSet<T> visited, int maxLength) {
         if (current.Equals(end)) {
             yield return path;
             yield break;
