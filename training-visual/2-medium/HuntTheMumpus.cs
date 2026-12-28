@@ -251,12 +251,21 @@ class Game {
             Debug.Log($"next toVisit (bat): {batRoom}");
             yield return batRoom;
         }
+        var batCandidates = CandidatesFor(Hazard.Bats);
+        var mumpusCandidates = CandidatesFor(Hazard.Mumpus);
         var unexplored = rooms
                 .Select(it => it.Id)
-                .Where(id => !visited.Contains(id) && !hazards.Values.Any(it => it.Contains(id)));
+                .Where(id => !visited.Contains(id) && !hazards.Values.Any(it => it.Contains(id)))
+                .OrderBy(mumpusCandidates.Contains)
+                .ThenByDescending(batCandidates.Contains);
         foreach (int room in unexplored) {
             Debug.Log($"next toVisit (unexplored): {room}");
             yield return room;
+        }
+        yield break;
+
+        HashSet<int> CandidatesFor(Hazard hazard) {
+            return [.. hazardCandidates.Where(it => it.Key.hazard == hazard).SelectMany(it => it.Value)];
         }
     }
 
