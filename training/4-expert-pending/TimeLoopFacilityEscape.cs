@@ -36,6 +36,7 @@ Test.Run(expected => {
 record GhostState(List<List<Point>> Loops, List<char> Targets) : IState<GhostState> {
     public string Steps { get; private set; } = string.Empty;
     public string Info { get; set; } = string.Empty;
+    public int Turns => Loops.Count == 0 ? 0 : Loops.First().Count;
 
     public GhostState Copy() {
         return new GhostState([.. Loops.Select(it => it.ToList())], [.. Targets]) {
@@ -67,7 +68,7 @@ record GhostState(List<List<Point>> Loops, List<char> Targets) : IState<GhostSta
         return result;
 
         bool Result() {
-            int turns = Loops.First().Count.CompareTo(other.Loops.First().Count);
+            int turns = Turns.CompareTo(other.Turns);
             if (turns != 0) {
                 Perf.Stop("IsBetterThan");
                 return turns < 0;
@@ -200,8 +201,8 @@ class Facility : IGame<GhostState> {
 
     bool AddLoop(GhostState state, List<Point> loop) {
         RemoveDuplicate(state, loop);
-        if (state.Loops.Count > 0 && state.Loops.Last().Count != loop.Count) {
-            int maxCount = Math.Max(state.Loops.Last().Count, loop.Count);
+        if (state.Turns != loop.Count) {
+            int maxCount = Math.Max(state.Turns, loop.Count);
             state.Loops.ForEach(it => PadLoop(it, maxCount));
             PadLoop(loop, maxCount);
         }
