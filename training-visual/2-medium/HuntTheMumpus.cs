@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 
@@ -39,14 +40,17 @@ class Game {
         var room = rooms[currentRoom];
         Visit(room, adjacentRooms, adjacentHazards);
         int mumpusRoom = hazards[Hazard.Mumpus].FirstOrDefault(-1);
-        if (mumpusRoom == -1 && TryExplore(currentRoom, out int next)) {
+        if (mumpusRoom == -1) {
+            int next = ExploreNext(currentRoom);
             if (hazards[Hazard.Bats].Contains(next)) {
                 rooms[next].IsSafe = true;
             }
-            return $"MOVE {next}";
+            return MoveTo(next);
         }
         var path = Pathfinding<int>.Shortest(currentRoom, mumpusRoom, NextRoom)!;
-        return path.Count > 2 ? $"MOVE {path[1]}" : $"SHOOT {mumpusRoom}";
+        return path.Count > 2 ? MoveTo(path[1]) : $"SHOOT {mumpusRoom}";
+
+        string MoveTo(int id) => $"MOVE {id}";
     }
 
     static List<Hazard> ReadAdjacentHazards() {
@@ -159,21 +163,15 @@ class Game {
         return null;
     }
 
-    bool TryExplore(int current, out int next) {
-        next = 0;
-        int[] nextRoomsToVisit = [.. NextRoomsToVisit()];
-        if (nextRoomsToVisit.Length == 0) {
-            return false;
-        }
-        foreach (int nextRoom in nextRoomsToVisit) {
+    int ExploreNext(int current) {
+        foreach (int nextRoom in NextRoomsToVisit()) {
             var path = Pathfinding<int>.Shortest(current, nextRoom, NextRoom);
             if (path == null) {
                 continue;
             }
-            next = path[1];
-            return true;
+            return path[1];
         }
-        return false;
+        throw new UnreachableException();
     }
 
     IEnumerable<int> NextRoomsToVisit() {
@@ -184,8 +182,8 @@ class Game {
         if (batRoom != -1) {
             yield return batRoom;
         }
-        var batCandidates = CandidatesFor(Hazard.Bats);
-        var mumpusCandidates = CandidatesFor(Hazard.Mumpus);
+        var batCandidates = CandidatesWith(Hazard.Bats);
+        var mumpusCandidates = CandidatesWith(Hazard.Mumpus);
         var unexplored = rooms
                 .Select(it => it.Id)
                 .Where(id => !visited.Contains(id) && !hazards.Values.Any(it => it.Contains(id)))
@@ -196,7 +194,7 @@ class Game {
         }
         yield break;
 
-        HashSet<int> CandidatesFor(Hazard hazard) {
+        HashSet<int> CandidatesWith(Hazard hazard) {
             return [.. hazardCandidates.Where(it => it.Key.hazard == hazard).SelectMany(it => it.Value)];
         }
     }
