@@ -8,8 +8,8 @@ using System.Text;
 
 #if DEBUG
 Test.StepEnabled = false;
-// Debug.Enabled = true;
-Debug.Group = 1;
+Debug.Enabled = true;
+Debug.GroupMask = LogGroups.GHOST_STATE | LogGroups.PATHS_TO;
 Assert.Throw = true;
 Test.From = "09 Tumbler";
 Test.Until = "10 Validator 5";
@@ -58,12 +58,12 @@ record GhostState(List<List<Point>> Loops, List<char> Targets) : IState<GhostSta
         Perf.Start("IsBetterThan");
         var actions = Actions();
         var otherActions = other.Actions();
-        Debug.Log($"is this: ({Steps})", 1, group: 1);
-        Debug.Log(this, group: 1);
-        Debug.Log($"better than other: ({other.Steps})", 1, group: 1);
-        Debug.Log(other, group: 1);
+        Debug.Log($"is this: ({Steps})", 1, group: LogGroups.GHOST_STATE);
+        Debug.Log(this, group: LogGroups.GHOST_STATE);
+        Debug.Log($"better than other: ({other.Steps})", 1, group: LogGroups.GHOST_STATE);
+        Debug.Log(other, group: LogGroups.GHOST_STATE);
         bool result = Result();
-        Debug.Log($"result: {result}", 1, group: 1);
+        Debug.Log($"result: {result}", 1, group: LogGroups.GHOST_STATE);
         return result;
 
         bool Result() {
@@ -446,7 +446,7 @@ class Facility : IGame<GhostState> {
         if (pathsToTargets.TryGetValue(target, out var paths)) {
             return paths;
         }
-        Debug.Log($"can't find {target}, paths that lead there (depth {depth}):", depth + 1);
+        Debug.Log($"can't find {target}, paths that lead there (depth {depth}):", depth + 1, group: LogGroups.PATHS_TO);
         Perf.Start("PathsTo.Shortest");
         var shortest = Pathfinding<Node>.Shortest(graph[Cell.START], graph[target], NextNode)!;
         Perf.Stop("PathsTo.Shortest");
@@ -480,8 +480,8 @@ class Facility : IGame<GhostState> {
             }
         }
         Perf.Stop("PathsTo.Processing");
-        foreach (var path in pathsToTarget) {
-            Debug.Log(string.Join('-', path.Select(it => grid[it.Point])), depth + 2);
+        foreach (var path in pathsToTarget.Select(path => path.Select(it => grid[it.Point]))) {
+            Debug.Log(string.Join('-', path), depth + 2, group: LogGroups.PATHS_TO);
         }
         return pathsToTargets[target] = pathsToTarget;
 
@@ -631,8 +631,8 @@ class StateSearch<T>(IGame<T> game, int depthMax) where T : IState<T>, IEquatabl
                 continue;
             }
             Perf.Stop("visited");
-            Debug.Log($"next: {next.Steps} ({next.Info}) (depth {depth})", depth, group: 1);
-            Debug.Log(next);
+            Debug.Log($"next: {next.Steps} ({next.Info}) (depth {depth})", depth, group: LogGroups.SEARCH);
+            Debug.Log(next, group: LogGroups.SEARCH);
             // Test.Step();
             var nextBest = FindBest(next, depth + 1);
             if (nextBest == null) {
@@ -640,10 +640,11 @@ class StateSearch<T>(IGame<T> game, int depthMax) where T : IState<T>, IEquatabl
             }
             if (best == null || nextBest.IsBetterThan(best)) {
                 best = nextBest;
-                Debug.Log($"best: {best.Steps} (depth {depth})", depth, group: 1, color: ConsoleColor.Blue);
+                Debug.Log($"best: {best.Steps} (depth {depth})", depth, group: LogGroups.SEARCH,
+                        color: ConsoleColor.Blue);
                 if (!best.Equals(lastBest)) {
-                    Debug.Log("new best:", depth + 1, group: 1, color: ConsoleColor.Blue);
-                    Debug.Log(best, group: 1, color: ConsoleColor.Blue);
+                    Debug.Log("new best:", depth + 1, group: LogGroups.SEARCH, color: ConsoleColor.Blue);
+                    Debug.Log(best, group: LogGroups.SEARCH, color: ConsoleColor.Blue);
                     lastBest = best;
                 }
             }
@@ -663,11 +664,19 @@ interface IState<in T> where T : IState<T> {
     bool IsBetterThan(T other);
 }
 
+static class LogGroups {
+    public const uint GHOST_STATE = 1u << 0;
+    public const uint PATHS_TO = 1u << 1;
+    public const uint SEARCH = 1u << 2;
+}
+
 static class Debug {
     const int TAB_LENGTH = 2;
 
     public static bool Enabled { get; set; }
-    public static int? Group { get; set; }
+
+    /// Usage: <code>Debug.GroupMask = LogGroups.GHOST_STATE | LogGroups.PATHS_TO</code>
+    public static uint GroupMask { get; set; }
 
     /// Reads the line from Console and also writes it to Console.Error
     public static string? ReadLine() {
@@ -676,11 +685,11 @@ static class Debug {
         return line;
     }
 
-    public static void Log(object? line = null, int tab = 0, ConsoleColor? color = null, int group = 0) {
+    public static void Log(object? line = null, int tab = 0, ConsoleColor? color = null, uint group = 0) {
         if (!Enabled) {
             return;
         }
-        if (Group != null && Group != group) {
+        if (GroupMask != 0 && (GroupMask & group) == 0) {
             return;
         }
         Console.ForegroundColor = color ?? ConsoleColor.Red;
