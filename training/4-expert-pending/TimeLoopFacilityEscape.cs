@@ -12,8 +12,8 @@ Test.StepEnabled = false;
 // Debug.Enabled = true;
 Debug.Group = 1;
 Assert.Throw = true;
-Test.From = "33 Symphony No 5";
-Test.Until = "34 Validator 17";
+// Test.From = "41 The Seven-Gate Barrier";
+Test.Until = "41 The Seven-Gate Barrier";
 Test.Run(expected => {
 #endif
     // Navigate through a facility to reach the extraction point by coordinating robot actions across multiple time loops
