@@ -227,9 +227,6 @@ class Game {
                 Debug.Log("can't reach it", 1);
                 continue;
             }
-            if (toVisit.Add(nextRoom)) {
-                Debug.Log($"TryExplore-toVisit: {nextRoom}");
-            }
             next = path[1];
             return true;
         }
