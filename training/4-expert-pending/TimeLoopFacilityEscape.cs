@@ -9,11 +9,10 @@ using System.Text;
 #if DEBUG
 Test.StepEnabled = false;
 Debug.Enabled = false;
-Debug.GroupMask = LogGroups.GHOST_STATE | LogGroups.PATHS_TO;
+Debug.GroupMask = LogGroups.SEARCH;
 Debug.Forward = (line, tab, color) => Test.Log(line, tab, color: color);
-Assert.Throw = true;
-Test.From = "09 Tumbler";
-Test.Until = "10 Validator 5";
+// Test.From = "43 The Switchboard";
+Test.Until = "43 The Switchboard";
 Test.Run(expected => {
 #endif
     // Navigate through a facility to reach the extraction point by coordinating robot actions across multiple time loops
@@ -634,7 +633,7 @@ class StateSearch<T>(IGame<T> game, int depthMax) where T : IState<T>, IEquatabl
             Perf.Stop("visited");
             Debug.Log($"next: {next.Steps} ({next.Info}) (depth {depth})", depth, group: LogGroups.SEARCH);
             Debug.Log(next, group: LogGroups.SEARCH);
-            // Test.Step();
+            Test.Step();
             var nextBest = FindBest(next, depth + 1);
             if (nextBest == null) {
                 continue;
