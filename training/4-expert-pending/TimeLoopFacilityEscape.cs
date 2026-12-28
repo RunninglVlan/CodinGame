@@ -60,29 +60,35 @@ record GhostState(List<List<Point>> Loops, List<char> Targets) : IState<GhostSta
         Perf.Start("IsBetterThan");
         var actions = Actions();
         var otherActions = other.Actions();
-        // Debug.Log("choosing best between this:", 1);
-        // Debug.Log(this);
-        // Debug.Log("and other:", 1);
-        // Debug.Log(other);
-        int turns = Loops.First().Count.CompareTo(other.Loops.First().Count);
-        if (turns != 0) {
-            Perf.Stop("IsBetterThan");
-            return turns < 0;
-        }
-        int loops = Loops.Count.CompareTo(other.Loops.Count);
-        if (loops != 0) {
-            Perf.Stop("IsBetterThan");
-            return loops < 0;
-        }
-        for (var i = 0; i < actions.Count; i++) {
-            if (actions[i] == otherActions[i]) {
-                continue;
+        Debug.Log($"is this: ({Steps})", 1, group: 1);
+        Debug.Log(this, group: 1);
+        Debug.Log($"better than other: ({other.Steps})", 1, group: 1);
+        Debug.Log(other, group: 1);
+        bool result = Result();
+        Debug.Log($"result: {result}", 1, group: 1);
+        return result;
+
+        bool Result() {
+            int turns = Loops.First().Count.CompareTo(other.Loops.First().Count);
+            if (turns != 0) {
+                Perf.Stop("IsBetterThan");
+                return turns < 0;
+            }
+            int loops = Loops.Count.CompareTo(other.Loops.Count);
+            if (loops != 0) {
+                Perf.Stop("IsBetterThan");
+                return loops < 0;
+            }
+            for (var i = 0; i < actions.Count; i++) {
+                if (actions[i] == otherActions[i]) {
+                    continue;
+                }
+                Perf.Stop("IsBetterThan");
+                return string.Compare(actions[i], otherActions[i], StringComparison.Ordinal) > 0;
             }
             Perf.Stop("IsBetterThan");
-            return string.Compare(actions[i], otherActions[i], StringComparison.Ordinal) > 0;
+            return false;
         }
-        Perf.Stop("IsBetterThan");
-        return false;
     }
 
     List<string> Actions() => [.. Loops.Select(Actions)];
