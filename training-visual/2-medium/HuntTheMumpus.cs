@@ -15,6 +15,7 @@ class Game {
     readonly HashSet<int> toVisit = [];
     readonly HashSet<int> visited = [];
     readonly Dictionary<(Hazard hazard, int source), List<int>> hazardCandidates = [];
+    readonly Dictionary<(Hazard hazard, int candidate), int> candidateClues = [];
     readonly Dictionary<Hazard, HashSet<int>> hazards = [];
 
     public Game() {
@@ -97,6 +98,7 @@ class Game {
         foreach (var (key, candidates) in hazardCandidates) {
             Debug.Log($"{key}: {string.Join(", ", candidates)}", 1);
         }
+        CalculateCandidateClues();
         Debug.Log("hazards");
         foreach (var (hazard, roomIds) in hazards) {
             Debug.Log($"{hazard}: {string.Join(", ", roomIds)}", 1);
@@ -116,6 +118,21 @@ class Game {
         //     return;
         // }
         candidates.Add(candidate);
+    }
+
+    void CalculateCandidateClues() {
+        candidateClues.Clear();
+        foreach (var (sourceKey, candidates) in hazardCandidates) {
+            foreach (int candidate in candidates) {
+                var candidateKey = (sourceKey.hazard, candidate);
+                int clues = candidateClues.GetValueOrDefault(candidateKey);
+                candidateClues[candidateKey] = clues + 1;
+            }
+        }
+        Debug.Log("candidateClues");
+        foreach ((var key, int clues) in candidateClues) {
+            Debug.Log($"{key}: {clues}", 1);
+        }
     }
 
     [SuppressMessage("ReSharper", "ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator")]
@@ -149,16 +166,8 @@ class Game {
     }
 
     Room? LikeliestRoomWith(Hazard hazard) {
-        Dictionary<int, int> candidateClues = [];
         foreach (var (key, candidates) in hazardCandidates) {
-            if (key.hazard != hazard) {
-                continue;
-            }
-            foreach (int candidate in candidates) {
-                int clues = candidateClues.GetValueOrDefault(candidate);
-                candidateClues[candidate] = clues + 1;
-            }
-            if (candidates.Count != 1) {
+            if (key.hazard != hazard || candidates.Count != 1) {
                 continue;
             }
             int definiteCandidate = candidates.First();
@@ -167,15 +176,14 @@ class Game {
             }
             return rooms[definiteCandidate];
         }
-        Debug.Log($"candidateClues: {hazard}");
-        foreach ((int candidate, int clues) in candidateClues) {
-            Debug.Log($"{candidate}: {clues}", 1);
-        }
+        var hazardClues = candidateClues
+                .Where(it => it.Key.hazard == hazard)
+                .ToDictionary(it => it.Key.candidate, it => it.Value);
         for (var clues = 3; clues >= 2; clues--) {
-            if (!candidateClues.ContainsValue(clues)) {
+            if (!hazardClues.ContainsValue(clues)) {
                 continue;
             }
-            int candidate = candidateClues.First(it => it.Value == clues).Key;
+            int candidate = hazardClues.First(it => it.Value == clues).Key;
             return rooms[candidate];
         }
         return null;
