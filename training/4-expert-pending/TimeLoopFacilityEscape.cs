@@ -450,8 +450,7 @@ class Facility : IGame<GhostState> {
         var shortest = Pathfinding<Node>.Shortest(graph[Cell.START], graph[target], NextNode)!;
         Perf.Stop("PathsTo.Shortest");
         Perf.Start("PathsTo.All");
-        var pathsToTarget = Pathfinding<Node>.All(graph[Cell.START], graph[target], NextNode)
-                .Where(it => it.Count <= shortest.Count + 1)
+        var pathsToTarget = Pathfinding<Node>.All(graph[Cell.START], graph[target], NextNode, shortest.Count + 1)
                 .ToList();
         Perf.Stop("PathsTo.All");
         Perf.Start("PathsTo.Processing");
@@ -579,21 +578,25 @@ static class Pathfinding<T> where T : IEquatable<T> {
     }
 
     /// DFS
-    public static IEnumerable<List<T>> All(T start, T end, Func<T, IEnumerable<T>> getNext) {
-        return All(start, end, getNext, [start], [start]);
+    public static IEnumerable<List<T>> All(T start, T end,
+            Func<T, IEnumerable<T>> getNext, int maxLength = int.MaxValue) {
+        return All(start, end, getNext, [start], [start], maxLength);
     }
 
     static IEnumerable<List<T>> All(T current, T end,
-            Func<T, IEnumerable<T>> getNext, List<T> path, HashSet<T> visited) {
+            Func<T, IEnumerable<T>> getNext, List<T> path, HashSet<T> visited, int maxLength) {
         if (current.Equals(end)) {
             yield return path;
+            yield break;
+        }
+        if (path.Count == maxLength) {
             yield break;
         }
         foreach (var next in getNext(current)) {
             if (visited.Contains(next)) {
                 continue;
             }
-            foreach (var result in All(next, end, getNext, [.. path, next], [.. visited, next])) {
+            foreach (var result in All(next, end, getNext, [.. path, next], [.. visited, next], maxLength)) {
                 yield return result;
             }
         }
