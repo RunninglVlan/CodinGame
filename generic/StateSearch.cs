@@ -4,7 +4,7 @@ class StateSearch<T>(IGame<T> game, int depthMax) where T : IState<T>, IEquatabl
     readonly HashSet<T> visited = [];
 
     // todo: fix for struct, use try find best, should be in everybody codes
-    /// DFS/Backtracking
+    /// DFS
     public T? FindBest(T start) {
         visited.Clear();
         visited.Add(start);

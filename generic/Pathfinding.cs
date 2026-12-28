@@ -65,7 +65,7 @@ static class Pathfinding<T> where T : IEquatable<T> {
         return path;
     }
 
-    /// DFS/Backtracking
+    /// DFS
     public static IEnumerable<List<T>> All(T start, T end, Func<T, IEnumerable<T>> getNext) {
         return All(start, end, getNext, [start], [start]);
     }

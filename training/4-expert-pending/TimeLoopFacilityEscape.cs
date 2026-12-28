@@ -578,7 +578,7 @@ static class Pathfinding<T> where T : IEquatable<T> {
         return path;
     }
 
-    /// DFS/Backtracking
+    /// DFS
     public static IEnumerable<List<T>> All(T start, T end, Func<T, IEnumerable<T>> getNext) {
         return All(start, end, getNext, [start], [start]);
     }
@@ -603,7 +603,7 @@ static class Pathfinding<T> where T : IEquatable<T> {
 class StateSearch<T>(IGame<T> game, int depthMax) where T : IState<T>, IEquatable<T> {
     readonly HashSet<T> visited = [];
 
-    /// DFS/Backtracking
+    /// DFS
     public T? FindBest(T start) {
         visited.Clear();
         visited.Add(start);
