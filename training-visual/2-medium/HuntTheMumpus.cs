@@ -25,7 +25,7 @@ class Game {
     }
 
     public void Init() {
-        string[] inputs = Debug.ReadLine()!.Split(' ');
+        string[] inputs = Console.ReadLine()!.Split(' ');
         int roomCount = int.Clamp(int.Parse(inputs[0]), 8, 30);
         rooms = [.. Enumerable.Range(0, roomCount).Select(id => new Room(id, []))];
         int.Clamp(int.Parse(inputs[1]), 0, 11); // bats
@@ -81,46 +81,20 @@ class Game {
         } else {
             foreach (int adjacentRoom in adjacentRooms.Select(it => it.Id)) {
                 rooms[adjacentRoom].IsSafe = true;
-                if (toVisit.Add(adjacentRoom)) {
-                    Debug.Log($"Visit-toVisit: {adjacentRoom}");
-                }
+                toVisit.Add(adjacentRoom);
             }
         }
     }
 
     void AddHazardClues(int hazardSource, List<Room> adjacentRooms, List<Hazard> adjacentHazards) {
         foreach (var adjacentRoom in adjacentRooms.Where(it => !it.IsSafe)) {
-            foreach (var hazard in adjacentHazards) {
-                AddClue(hazard, hazardSource, adjacentRoom.Id);
+            foreach (var key in adjacentHazards.Select(it => (it, hazardSource))) {
+                if (!hazardCandidates.TryGetValue(key, out var candidates)) {
+                    hazardCandidates[key] = candidates = [];
+                }
+                candidates.Add(adjacentRoom.Id);
             }
         }
-        Debug.Log("hazardCandidates");
-        foreach (var (key, candidates) in hazardCandidates) {
-            Debug.Log($"{key}: {string.Join(", ", candidates)}", 1);
-        }
-        CalculateCandidateClues();
-        Debug.Log("hazards");
-        foreach (var (hazard, roomIds) in hazards) {
-            Debug.Log($"{hazard}: {string.Join(", ", roomIds)}", 1);
-        }
-        foreach (var hazard in hazards.Keys) {
-            TryConfirmHazard(hazard);
-        }
-    }
-
-    void AddClue(Hazard hazard, int source, int candidate) {
-        var key = (hazard, source);
-        if (!hazardCandidates.TryGetValue(key, out var candidates)) {
-            hazardCandidates[key] = candidates = [];
-        }
-        // todo
-        // if (hazards[hazard].Contains(candidate)) {
-        //     return;
-        // }
-        candidates.Add(candidate);
-    }
-
-    void CalculateCandidateClues() {
         candidateClues.Clear();
         foreach (var (sourceKey, candidates) in hazardCandidates) {
             foreach (int candidate in candidates) {
@@ -129,9 +103,8 @@ class Game {
                 candidateClues[candidateKey] = clues + 1;
             }
         }
-        Debug.Log("candidateClues");
-        foreach ((var key, int clues) in candidateClues) {
-            Debug.Log($"{key}: {clues}", 1);
+        foreach (var hazard in hazards.Keys) {
+            TryConfirmHazard(hazard);
         }
     }
 
@@ -141,7 +114,6 @@ class Game {
         if (hazardRoom == null || !hazards[hazard].Add(hazardRoom.Id)) {
             return;
         }
-        Debug.Log($"found {hazard} in {hazardRoom.Id}");
         HashSet<int> toVisitCandidates = [];
         foreach (var (key, candidates) in hazardCandidates) {
             if (key.hazard != hazard || !candidates.Contains(hazardRoom.Id)) {
@@ -159,9 +131,7 @@ class Game {
             if (hazardCandidates.Values.Any(it => it.Contains(candidate))) {
                 continue;
             }
-            if (toVisit.Add(candidate)) {
-                Debug.Log($"TryConfirmHazard-toVisit: {candidate}");
-            }
+            toVisit.Add(candidate);
         }
     }
 
@@ -189,39 +159,6 @@ class Game {
         return null;
     }
 
-    Room? LikeliestRoomWithV2(Hazard hazard) {
-        Dictionary<(Hazard hazard, int candidate), int> candidateClues = [];
-        foreach (var (sourceKey, candidates) in hazardCandidates) {
-            foreach (int candidate in candidates) {
-                var candidateKey = (sourceKey.hazard, candidate);
-                int clues = candidateClues.GetValueOrDefault(candidateKey);
-                candidateClues[candidateKey] = clues + 1;
-            }
-            if (sourceKey.hazard != hazard || candidates.Count != 1) {
-                continue;
-            }
-            int definiteCandidate = candidates.First();
-            return rooms[definiteCandidate];
-        }
-        if (candidateClues.All(it => it.Key.hazard != hazard)) {
-            return null;
-        }
-        Debug.Log($"candidateClues: {hazard}");
-        foreach ((var key, int clues) in candidateClues) {
-            Debug.Log($"{key}: {clues}", 1);
-        }
-        for (var clues = 3; clues >= 2; clues--) {
-            if (!candidateClues.Any(it => it.Key.hazard == hazard && it.Value == clues)) {
-                continue;
-            }
-            int candidate = candidateClues.First(it => it.Key.hazard == hazard && it.Value == clues).Key.candidate;
-            return candidateClues.Count(it => it.Key.candidate == candidate && it.Value == clues) > 1
-                    ? null
-                    : rooms[candidate];
-        }
-        return null;
-    }
-
     bool TryExplore(int current, out int next) {
         next = 0;
         int[] nextRoomsToVisit = [.. NextRoomsToVisit()];
@@ -229,10 +166,8 @@ class Game {
             return false;
         }
         foreach (int nextRoom in nextRoomsToVisit) {
-            Debug.Log($"trying to find: {nextRoom}");
             var path = Pathfinding<int>.Shortest(current, nextRoom, NextRoom);
             if (path == null) {
-                Debug.Log("can't reach it", 1);
                 continue;
             }
             next = path[1];
@@ -243,12 +178,10 @@ class Game {
 
     IEnumerable<int> NextRoomsToVisit() {
         foreach (int nextRoom in toVisit.Where(it => !visited.Contains(it))) {
-            Debug.Log($"next toVisit: {nextRoom}");
             yield return nextRoom;
         }
         int batRoom = hazards[Hazard.Bats].FirstOrDefault(it => !toVisit.Contains(it) && !visited.Contains(it), -1);
         if (batRoom != -1) {
-            Debug.Log($"next toVisit (bat): {batRoom}");
             yield return batRoom;
         }
         var batCandidates = CandidatesFor(Hazard.Bats);
@@ -259,7 +192,6 @@ class Game {
                 .OrderBy(mumpusCandidates.Contains)
                 .ThenByDescending(batCandidates.Contains);
         foreach (int room in unexplored) {
-            Debug.Log($"next toVisit (unexplored): {room}");
             yield return room;
         }
         yield break;
@@ -315,28 +247,5 @@ static class Pathfinding<T> where T : IEquatable<T> {
         path.Add(start);
         path.Reverse();
         return path;
-    }
-}
-
-static class Debug {
-    const int TAB_LENGTH = 2;
-
-    public static bool Enabled { get; set; } = true;
-
-    /// Reads the line from Console and also writes it to Console.Error
-    public static string? ReadLine() {
-        string? line = Console.ReadLine();
-        Console.Error.WriteLine(line);
-        return line;
-    }
-
-    public static void Log(object? line = null, int tab = 0, ConsoleColor? color = null) {
-        if (!Enabled) {
-            return;
-        }
-        Console.ForegroundColor = color ?? ConsoleColor.Red;
-        var padding = new string(' ', tab * TAB_LENGTH);
-        Console.Error.WriteLine($"{padding}{line}");
-        Console.ResetColor();
     }
 }
