@@ -193,6 +193,10 @@ class Grid : IGraph<Point> {
         return false;
     }
 
+    int IGraph<Point>.Heuristic(Point start, Point end) {
+        return Point.ManhattanDistance(start, end);
+    }
+
     /// For copying challenge parameters and using them in local tests
     public override string ToString() {
         var result = new StringBuilder();
@@ -210,10 +214,6 @@ class Grid : IGraph<Point> {
             result.AppendLine(row);
         }
         return result.ToString();
-    }
-
-    int IGraph<Point>.Heuristic(Point start, Point end) {
-        return Point.ManhattanDistance(start, end);
     }
 }
 
