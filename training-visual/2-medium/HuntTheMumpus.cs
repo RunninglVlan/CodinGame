@@ -108,13 +108,18 @@ class Game {
         if (!hazardClues.TryGetValue(key, out var candidates)) {
             hazardClues[key] = candidates = [];
         }
+        // todo
+        // if (hazards[hazard].Contains(candidate)) {
+        //     return;
+        // }
         candidates.Add(candidate);
     }
 
     [SuppressMessage("ReSharper", "ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator")]
     void TryConfirmHazard(Hazard hazard) {
         var hazardRoom = LikeliestRoomWith(hazard);
-        if (hazardRoom == null) {
+        // todo
+        if (hazardRoom == null /*|| !hazards[hazard].Add(hazardRoom.Id)*/) {
             return;
         }
         Debug.Log($"found hazard {hazard} in {hazardRoom}");
@@ -160,6 +165,39 @@ class Game {
             }
             int candidate = candidateClues.First(it => it.Value == clues).Key;
             return rooms[candidate];
+        }
+        return null;
+    }
+
+    Room? LikeliestRoomWithV2(Hazard hazard) {
+        Dictionary<(Hazard hazard, int candidate), int> candidateClues = [];
+        foreach (var (sourceKey, candidates) in hazardClues) {
+            foreach (int candidate in candidates) {
+                var candidateKey = (sourceKey.hazard, candidate);
+                int clues = candidateClues.GetValueOrDefault(candidateKey);
+                candidateClues[candidateKey] = clues + 1;
+            }
+            if (sourceKey.hazard != hazard || candidates.Count != 1) {
+                continue;
+            }
+            int definiteCandidate = candidates.First();
+            return rooms[definiteCandidate];
+        }
+        if (candidateClues.All(it => it.Key.hazard != hazard)) {
+            return null;
+        }
+        Debug.Log($"candidateClues: {hazard}");
+        foreach ((var key, int clues) in candidateClues) {
+            Debug.Log($"{key}: {clues}", 1);
+        }
+        for (var clues = 3; clues >= 2; clues--) {
+            if (!candidateClues.Any(it => it.Key.hazard == hazard && it.Value == clues)) {
+                continue;
+            }
+            int candidate = candidateClues.First(it => it.Key.hazard == hazard && it.Value == clues).Key.candidate;
+            return candidateClues.Count(it => it.Key.candidate == candidate && it.Value == clues) > 1
+                    ? null
+                    : rooms[candidate];
         }
         return null;
     }
