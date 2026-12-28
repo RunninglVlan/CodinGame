@@ -352,10 +352,10 @@ class Facility : IGame<GhostState> {
         char target = state.Targets[index];
         Debug.Log($"searching {target} (depth {depth})", depth);
         Perf.Start("FindTarget.Path");
-        string unlockedDoors = string.Concat(UnlockedDoors(state));
-        if (!pathsFromStart.TryGetValue((unlockedDoors, target), out var loop)) {
+        var cacheKey = (string.Concat(UnlockedDoors(state)), target);
+        if (!pathsFromStart.TryGetValue(cacheKey, out var loop)) {
             loop = Pathfinding<Point>.Shortest(start, it => walkableGrid[it] == target, it => Next(it, state));
-            pathsFromStart[(unlockedDoors, target)] = loop;
+            pathsFromStart[cacheKey] = loop;
         }
         Perf.Stop("FindTarget.Path");
         if (loop == null) {
@@ -378,10 +378,10 @@ class Facility : IGame<GhostState> {
         var source = state.Loops.Last().Last();
         char target = state.Targets[index];
         Perf.Start("FindTargetAndCombine.Path");
-        string unlockedDoors = string.Concat(UnlockedDoors(state));
-        if (!pathsFromSource.TryGetValue((source, unlockedDoors, target), out var loop)) {
+        var cacheKey = (source, string.Concat(UnlockedDoors(state)), target);
+        if (!pathsFromSource.TryGetValue(cacheKey, out var loop)) {
             loop = Pathfinding<Point>.Shortest(source, it => walkableGrid[it] == target, it => Next(it, state))!;
-            pathsFromSource[(source, unlockedDoors, target)] = loop;
+            pathsFromSource[cacheKey] = loop;
         }
         Perf.Stop("FindTargetAndCombine.Path");
         if (loop.Any(it => walkableGrid[it] == Cell.ToDoor(walkableGrid[source]))) {
