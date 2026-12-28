@@ -15,7 +15,13 @@ class Game {
     readonly HashSet<int> toVisit = [];
     readonly HashSet<int> visited = [];
     readonly Dictionary<(Hazard hazard, int source), List<int>> hazardCandidates = [];
-    readonly Dictionary<Hazard, HashSet<int>> hazards = new() { { Hazard.Bats, [] }, { Hazard.Mumpus, [] } };
+    readonly Dictionary<Hazard, HashSet<int>> hazards = [];
+
+    public Game() {
+        foreach (var hazard in Enum.GetValues<Hazard>()) {
+            hazards[hazard] = [];
+        }
+    }
 
     public void Init() {
         string[] inputs = Debug.ReadLine()!.Split(' ');
@@ -129,6 +135,9 @@ class Game {
             foreach (int candidate in candidates.Where(it => it != hazardRoom.Id)) {
                 toVisitCandidates.Add(candidate);
             }
+            if (hazard == Hazard.Shaft) {
+                continue;
+            }
             hazardCandidates.Remove(key);
         }
         foreach (int candidate in toVisitCandidates) {
@@ -226,18 +235,17 @@ class Game {
             Debug.Log($"next toVisit: {nextRoom}");
             yield return nextRoom;
         }
-        Debug.Log("unexplored rooms");
-        var unexploredRooms = rooms.Where(it => !visited.Contains(it.Id)).ToList();
-        foreach (var room in unexploredRooms) {
-            Debug.Log(room.Id, 1);
-        }
         int batRoom = hazards[Hazard.Bats].FirstOrDefault(it => !toVisit.Contains(it) && !visited.Contains(it), -1);
         if (batRoom != -1) {
+            Debug.Log($"next toVisit (bat): {batRoom}");
             yield return batRoom;
         }
-        var leastHazardousRooms = unexploredRooms.Select(it => it.Id);
-        foreach (int leastHazardousRoom in leastHazardousRooms) {
-            yield return leastHazardousRoom;
+        var unexplored = rooms
+                .Select(it => it.Id)
+                .Where(id => !visited.Contains(id) && !hazards.Values.Any(it => it.Contains(id)));
+        foreach (int room in unexplored) {
+            Debug.Log($"next toVisit (unexplored): {room}");
+            yield return room;
         }
     }
 
