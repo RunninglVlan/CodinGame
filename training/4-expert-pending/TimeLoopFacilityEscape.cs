@@ -27,7 +27,9 @@ Test.Run(expected => {
     var actions = facility.ReachExit();
 #if DEBUG
     Assert.ActualEqualsExpected(actions, expected());
-    Perf.Report();
+    foreach (string report in Perf.Report()) {
+        Test.Log(report);
+    }
 });
 #else
     Console.WriteLine(actions);
@@ -834,12 +836,11 @@ static class Perf {
         blocks[block] = value;
     }
 
-    public static void Report() {
+    public static IEnumerable<string> Report() {
         foreach ((string block, (long _, long ticks, long calls)) in blocks) {
             var total = Stopwatch.GetElapsedTime(0, ticks);
-            Console.Error.WriteLine(
-                    $"{block}: {total.TotalMilliseconds:F1}ms total, {calls} calls, "
-                    + $"{total.TotalMilliseconds * 1000 / calls:F2}µs/call");
+            yield return $"{block}: {total.TotalMilliseconds:F1}ms total, {calls} calls, "
+                    + $"{total.TotalMilliseconds * 1000 / calls:F2}µs/call";
         }
         blocks.Clear();
     }
