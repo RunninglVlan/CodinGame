@@ -11,8 +11,8 @@ Test.StepEnabled = false;
 Debug.Enabled = false;
 Debug.GroupMask = LogGroups.SEARCH;
 Debug.Forward = (line, tab, color) => Test.Log(line, tab, color: color);
-// Test.From = "43 The Switchboard";
-Test.Until = "43 The Switchboard";
+Test.From = "33 Symphony No 5";
+Test.Until = "34 Validator 17";
 Test.Run(expected => {
 #endif
     // Navigate through a facility to reach the extraction point by coordinating robot actions across multiple time loops
@@ -355,7 +355,9 @@ class Facility : IGame<GhostState> {
         var unlockedDoors = UnlockedDoors(state.Loops);
         var cacheKey = (string.Concat(unlockedDoors), target);
         if (!pathsFromStart.TryGetValue(cacheKey, out var loop)) {
+            Perf.Start("FindTarget.Shortest");
             loop = Pathfinding<Point>.Shortest(start, it => grid[it] == target, it => Next(it, unlockedDoors));
+            Perf.Stop("FindTarget.Shortest");
             pathsFromStart[cacheKey] = loop;
         }
         Perf.Stop("FindTarget.Path");
@@ -382,7 +384,9 @@ class Facility : IGame<GhostState> {
         var unlockedDoors = UnlockedDoors(state.Loops.SkipLast(1));
         var cacheKey = (source, string.Concat(unlockedDoors), target);
         if (!pathsFromSource.TryGetValue(cacheKey, out var loop)) {
+            Perf.Start("FindTargetAndCombine.Shortest");
             loop = Pathfinding<Point>.Shortest(source, it => grid[it] == target, it => Next(it, unlockedDoors))!;
+            Perf.Stop("FindTargetAndCombine.Shortest");
             pathsFromSource[cacheKey] = loop;
         }
         Perf.Stop("FindTargetAndCombine.Path");
