@@ -42,9 +42,6 @@ class Game {
         int mumpusRoom = hazards[Hazard.Mumpus].FirstOrDefault(-1);
         if (mumpusRoom == -1) {
             int next = ExploreNext(currentRoom);
-            if (hazards[Hazard.Bats].Contains(next)) {
-                rooms[next].IsSafe = true;
-            }
             return MoveTo(next);
         }
         var path = Pathfinding<int>.Shortest(currentRoom, mumpusRoom, NextRoom)!;
@@ -75,7 +72,6 @@ class Game {
         }
         if (room.Neighbors.Count == 0) {
             adjacentRooms.ForEach(it => room.Neighbors.Add(it.Id));
-            room.IsSafe = true;
             foreach (var candidates in hazardCandidates.Values) {
                 candidates.Remove(room.Id);
             }
@@ -84,14 +80,13 @@ class Game {
             AddHazardClues(room.Id, adjacentRooms, adjacentHazards);
         } else {
             foreach (int adjacentRoom in adjacentRooms.Select(it => it.Id)) {
-                rooms[adjacentRoom].IsSafe = true;
                 toVisit.Add(adjacentRoom);
             }
         }
     }
 
     void AddHazardClues(int hazardSource, List<Room> adjacentRooms, List<Hazard> adjacentHazards) {
-        foreach (var adjacentRoom in adjacentRooms.Where(it => !it.IsSafe)) {
+        foreach (var adjacentRoom in adjacentRooms.Where(it => !visited.Contains(it.Id))) {
             foreach (var key in adjacentHazards.Select(it => (it, hazardSource))) {
                 if (!hazardCandidates.TryGetValue(key, out var candidates)) {
                     hazardCandidates[key] = candidates = [];
@@ -126,10 +121,9 @@ class Game {
             foreach (int candidate in candidates.Where(it => it != hazardRoom.Id)) {
                 toVisitCandidates.Add(candidate);
             }
-            if (hazard == Hazard.Shaft) {
-                continue;
+            if (hazard != Hazard.Shaft) {
+                hazardCandidates.Remove(key);
             }
-            hazardCandidates.Remove(key);
         }
         foreach (int candidate in toVisitCandidates) {
             if (hazardCandidates.Values.Any(it => it.Contains(candidate))) {
@@ -202,9 +196,7 @@ class Game {
     IEnumerable<int> NextRoom(int current) => rooms[current].Neighbors;
 }
 
-record Room(int Id, HashSet<int> Neighbors) {
-    public bool IsSafe { get; set; }
-}
+record Room(int Id, HashSet<int> Neighbors);
 
 enum Hazard {
     Bats,
