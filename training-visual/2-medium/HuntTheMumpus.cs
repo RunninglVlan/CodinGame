@@ -15,7 +15,7 @@ class Game {
     readonly HashSet<int> toVisit = [];
     readonly HashSet<int> visited = [];
     readonly Dictionary<(Hazard hazard, int source), List<int>> hazardClues = [];
-    readonly HashSet<int> bats = [];
+    readonly Dictionary<Hazard, HashSet<int>> hazards = new() { { Hazard.Bats, [] }, { Hazard.Mumpus, [] } };
 
     public void Init() {
         string[] inputs = Debug.ReadLine()!.Split(' ');
@@ -31,17 +31,17 @@ class Game {
         var adjacentHazards = ReadAdjacentHazards();
         var room = rooms[currentRoom];
         Visit(room, adjacentRooms, adjacentHazards);
-        var mumpusRoom = LikeliestRoomWith(Hazard.Mumpus);
-        if (mumpusRoom == null && TryExplore(currentRoom, out int next)) {
-            if (bats.Contains(next)) {
+        int mumpusRoom = hazards[Hazard.Mumpus].FirstOrDefault(-1);
+        if (mumpusRoom == -1 && TryExplore(currentRoom, out int next)) {
+            if (hazards[Hazard.Bats].Contains(next)) {
                 var nextRoom = rooms[next];
                 nextRoom.HazardClues.Clear();
                 nextRoom.IsSafe = true;
             }
             return $"MOVE {next}";
         }
-        var path = Pathfinding<int>.Shortest(currentRoom, mumpusRoom!.Id, NextRoom)!;
-        return path.Count > 2 ? $"MOVE {path[1]}" : $"SHOOT {mumpusRoom.Id}";
+        var path = Pathfinding<int>.Shortest(currentRoom, mumpusRoom, NextRoom)!;
+        return path.Count > 2 ? $"MOVE {path[1]}" : $"SHOOT {mumpusRoom}";
     }
 
     static List<Hazard> ReadAdjacentHazards() {
@@ -94,7 +94,13 @@ class Game {
         foreach (var (key, candidates) in hazardClues) {
             Debug.Log($"{key}: {string.Join(", ", candidates)}", 1);
         }
-        TryConfirmHazards();
+        Debug.Log("hazards");
+        foreach (var (hazard, roomIds) in hazards) {
+            Debug.Log($"{hazard}: {string.Join(", ", roomIds)}", 1);
+        }
+        foreach (var hazard in hazards.Keys) {
+            TryConfirmHazard(hazard);
+        }
     }
 
     void AddClue(Hazard hazard, int source, int candidate) {
@@ -106,19 +112,19 @@ class Game {
     }
 
     [SuppressMessage("ReSharper", "ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator")]
-    void TryConfirmHazards() {
-        var batRoom = LikeliestRoomWith(Hazard.Bats);
-        if (batRoom == null) {
+    void TryConfirmHazard(Hazard hazard) {
+        var hazardRoom = LikeliestRoomWith(hazard);
+        if (hazardRoom == null) {
             return;
         }
-        Debug.Log($"found hazard: {batRoom}");
-        bats.Add(batRoom.Id);
+        Debug.Log($"found hazard {hazard} in {hazardRoom}");
+        hazards[hazard].Add(hazardRoom.Id);
         HashSet<int> toVisitCandidates = [];
         foreach (var (key, candidates) in hazardClues) {
-            if (key.hazard != Hazard.Bats || !candidates.Contains(batRoom.Id)) {
+            if (key.hazard != hazard || !candidates.Contains(hazardRoom.Id)) {
                 continue;
             }
-            foreach (int candidate in candidates.Where(it => it != batRoom.Id)) {
+            foreach (int candidate in candidates.Where(it => it != hazardRoom.Id)) {
                 toVisitCandidates.Add(candidate);
             }
             hazardClues.Remove(key);
@@ -128,7 +134,7 @@ class Game {
                 continue;
             }
             if (toVisit.Add(candidate)) {
-                Debug.Log($"TryConfirmHazards-toVisit: {candidate}");
+                Debug.Log($"TryConfirmHazard-toVisit: {candidate}");
             }
         }
     }
