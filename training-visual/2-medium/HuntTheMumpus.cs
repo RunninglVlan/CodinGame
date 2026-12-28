@@ -154,14 +154,18 @@ class Game {
             if (key.hazard != hazard) {
                 continue;
             }
-            if (candidates.Count == 1) {
-                int definiteCandidate = candidates.First();
-                return rooms[definiteCandidate];
-            }
             foreach (int candidate in candidates) {
                 int clues = candidateClues.GetValueOrDefault(candidate);
                 candidateClues[candidate] = clues + 1;
             }
+            if (candidates.Count != 1) {
+                continue;
+            }
+            int definiteCandidate = candidates.First();
+            if (hazards[hazard].Contains(definiteCandidate)) {
+                continue;
+            }
+            return rooms[definiteCandidate];
         }
         Debug.Log($"candidateClues: {hazard}");
         foreach ((int candidate, int clues) in candidateClues) {
