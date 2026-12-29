@@ -202,7 +202,7 @@ class Facility : IGame<GhostState> {
     public GhostState ReachExit() {
         var startState = new GhostState([], []);
         startState.AddTarget(grid[exit]);
-        return stateSearch.FindBest(startState, maxLoops * 2 + 3, BEAM_WIDTH)!;
+        return stateSearch.FindBest(startState, graph.Count, BEAM_WIDTH)!;
     }
 
     bool AddLoop(GhostState state, List<Point> loop) {
