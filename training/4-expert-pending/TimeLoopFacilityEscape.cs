@@ -8,8 +8,8 @@ using System.Text;
 
 #if DEBUG
 Test.StepEnabled = false;
-Debug.Enabled = false;
-Debug.GroupMask = LogGroups.SEARCH;
+// Debug.Enabled = false;
+Debug.GroupMask = LogGroups.BEST;
 Debug.Forward = (line, tab, color) => Test.Log(line, tab, color: color);
 // Test.From = "43 The Switchboard";
 Test.Until = "43 The Switchboard";
@@ -635,7 +635,7 @@ class BeamSearch<T>(IGame<T> game) where T : IState<T>, IEquatable<T> {
                 if (game.HasReachedEnd(current)) {
                     if (best == null || current.IsBetterThan(best)) {
                         best = current;
-                        Debug.Log($"best {best.Steps} ({best.Info}) (level {level})", level, group: LogGroups.SEARCH,
+                        Debug.Log($"best {best.Steps} ({best.Info}) (level {level})", level, group: LogGroups.BEST,
                                 color: ConsoleColor.Blue);
                     }
                     continue;
@@ -675,6 +675,7 @@ static class LogGroups {
     public const uint GHOST_STATE = 1u << 0;
     public const uint PATHS_TO = 1u << 1;
     public const uint SEARCH = 1u << 2;
+    public const uint BEST = 1u << 3;
 }
 
 static class Debug {
