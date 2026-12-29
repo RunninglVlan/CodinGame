@@ -111,6 +111,7 @@ record GhostState(List<List<Point>> Loops, List<char> Targets) : IState<GhostSta
 
     public override int GetHashCode() {
         var hashCode = new HashCode();
+        hashCode.Add(Targets.Count);
         foreach (char target in Targets) {
             hashCode.Add(target);
         }
