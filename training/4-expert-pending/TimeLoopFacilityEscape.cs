@@ -131,7 +131,7 @@ record GhostState(List<List<Point>> Loops, List<char> Targets) : IState<GhostSta
 
 class Facility : IGame<GhostState> {
     static readonly Point[] DIRECTION_PRIORITY = [Screen.UP, Screen.RIGHT, Screen.LEFT, Screen.DOWN];
-    const int BEAM = 70;
+    const int BEAM = 700;
 
     readonly BeamSearch<GhostState> stateSearch;
 
@@ -200,7 +200,7 @@ class Facility : IGame<GhostState> {
     public GhostState ReachExit() {
         var startState = new GhostState([], []);
         startState.AddTarget(grid[exit]);
-        return stateSearch.FindBest(startState, maxLoops * 2 + 1, BEAM)!;
+        return stateSearch.FindBest(startState, maxLoops * 2 + 3, BEAM)!;
     }
 
     bool AddLoop(GhostState state, List<Point> loop) {
