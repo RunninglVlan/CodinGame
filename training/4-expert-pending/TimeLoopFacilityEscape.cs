@@ -27,9 +27,9 @@ Test.Run(expected => {
     var actions = facility.ReachExit();
 #if DEBUG
     Assert.ActualEqualsExpected(actions, expected());
-    foreach (string report in Perf.Report()) {
-        Test.Log(report, color: ConsoleColor.Magenta);
-    }
+    // foreach (string report in Perf.Report()) {
+    //     Test.Log(report, color: ConsoleColor.Magenta);
+    // }
 });
 #else
     Console.WriteLine(actions);
@@ -630,7 +630,8 @@ class BeamSearch<T>(IGame<T> game) where T : IState<T>, IEquatable<T> {
                 if (game.HasReachedEnd(current)) {
                     if (best == null || current.IsBetterThan(best)) {
                         best = current;
-                        Debug.Log("best", level + 1, group: LogGroups.SEARCH, color: ConsoleColor.Blue);
+                        Debug.Log($"best {best.Steps} ({best.Info}) (level {level})", level, group: LogGroups.SEARCH,
+                                color: ConsoleColor.Blue);
                     }
                     continue;
                 }
