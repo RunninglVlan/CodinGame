@@ -797,8 +797,8 @@ static class Test {
 static class Assert {
     public static bool Throw { get; set; } = true;
 
-    public static void ActualEqualsExpected(object actual, object expected) {
-        bool equals = Equals(actual.ToString(), expected.ToString());
+    public static void ActualEqualsExpected(object? actual, object expected) {
+        bool equals = Equals(actual?.ToString(), expected.ToString());
         Console.WriteLine(equals ? $"✅ {actual}" : $"❌ found {actual}, but expected {expected}");
         if (!equals && Throw) {
             throw new Exception();
