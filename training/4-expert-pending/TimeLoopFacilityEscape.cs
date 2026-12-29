@@ -28,7 +28,7 @@ Test.Run(expected => {
 #if DEBUG
     Assert.ActualEqualsExpected(actions, expected());
     foreach (string report in Perf.Report()) {
-        Test.Log(report);
+        Test.Log(report, color: ConsoleColor.Magenta);
     }
 });
 #else
