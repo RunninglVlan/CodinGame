@@ -342,6 +342,9 @@ class Facility : IGame<GhostState> {
                     .Where(it => !unlockedDoors.Contains(it))
                     .Where(it => !current.Targets.Contains(Cell.ToSwitch(it)))
                     .ToList();
+            if (doors.Count == 0) {
+                continue;
+            }
             foreach (var doorOrders in Permutations(doors)) {
                 var pathState = current.Copy();
                 foreach (char door in doorOrders) {
