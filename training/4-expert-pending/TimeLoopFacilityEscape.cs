@@ -40,7 +40,7 @@ record GhostState(List<List<Point>> Loops, List<char> Targets) : IState<GhostSta
     public string Steps { get; private set; } = string.Empty;
     public string Info { get; set; } = string.Empty;
     public int Turns => Loops.Count == 0 ? 0 : Loops.First().Count;
-    public int Cost => Turns * Loops.Count;
+    public (int, int) Cost => (Turns, Loops.Count);
 
     public GhostState Copy() {
         return new GhostState([.. Loops.Select(it => it.ToList())], [.. Targets]) {
@@ -131,11 +131,11 @@ record GhostState(List<List<Point>> Loops, List<char> Targets) : IState<GhostSta
     }
 }
 
-class Facility : IGame<GhostState> {
+class Facility : IGame<GhostState, (int, int)> {
     static readonly Point[] DIRECTION_PRIORITY = [Screen.UP, Screen.RIGHT, Screen.LEFT, Screen.DOWN];
-    const int BEAM_WIDTH = 700;
+    const int BEAM_WIDTH = 180;
 
-    readonly BeamSearch<GhostState> stateSearch;
+    readonly BeamSearch<GhostState, (int, int)> stateSearch;
 
     readonly int width, height;
     readonly int maxLoops;
@@ -309,7 +309,7 @@ class Facility : IGame<GhostState> {
                 .OrderBy(it => Array.IndexOf(DIRECTION_PRIORITY, it - current));
     }
 
-    IEnumerable<(GhostState, int cost)> IGame<GhostState>.Next(GhostState current, int depth) {
+    public IEnumerable<(GhostState, (int, int) cost)> Next(GhostState current, int depth) {
         if (current.Loops.Count == maxLoops) {
             yield break;
         }
@@ -504,7 +504,7 @@ class Facility : IGame<GhostState> {
                 .Where(node => Cell.IsDoor(node.Id) && node.Id != Cell.ToDoor(target) || node == graph[target]);
     }
 
-    bool IGame<GhostState>.HasReachedEnd(GhostState state) {
+    public bool HasReachedEnd(GhostState state) {
         return state.Loops.Count > 0 && exit == state.Loops.Last().Last();
     }
 }
@@ -618,15 +618,15 @@ static class Pathfinding<T> where T : IEquatable<T> {
     }
 }
 
-class BeamSearch<T>(IGame<T> game) where T : IState<T>, IEquatable<T> {
-    readonly HashSet<T> visited = [];
+class BeamSearch<TState, TCost>(IGame<TState, TCost> game) where TState : IState<TState>, IEquatable<TState> {
+    readonly HashSet<TState> visited = [];
 
     /// Returns the cheapest state at the final level if it exists
-    public T? FindBest(T start, int levels, int beamWidth = 10) {
-        T? best = default;
-        var currentLevel = new List<T> { start };
+    public TState? FindBest(TState start, int levels, int beamWidth = 10) {
+        TState? best = default;
+        var currentLevel = new List<TState> { start };
         for (var level = 0; level < levels; level++) {
-            var nextLevel = new PriorityQueue<T, int>();
+            var nextLevel = new PriorityQueue<TState, TCost>();
             visited.Clear();
             foreach (var current in currentLevel) {
                 Debug.Log($"{current.Steps} ({current.Info}) (level {level}) ({current.TargetInfo})", level,
@@ -640,7 +640,7 @@ class BeamSearch<T>(IGame<T> game) where T : IState<T>, IEquatable<T> {
                     }
                     continue;
                 }
-                foreach ((var next, int cost) in game.Next(current, level)) {
+                foreach (var (next, cost) in game.Next(current, level)) {
                     nextLevel.Enqueue(next, cost);
                 }
             }
@@ -659,8 +659,8 @@ class BeamSearch<T>(IGame<T> game) where T : IState<T>, IEquatable<T> {
     }
 }
 
-interface IGame<TState> {
-    IEnumerable<(TState, int cost)> Next(TState current, int level);
+interface IGame<TState, TCost> {
+    IEnumerable<(TState, TCost cost)> Next(TState current, int level);
     bool HasReachedEnd(TState state);
 }
 
