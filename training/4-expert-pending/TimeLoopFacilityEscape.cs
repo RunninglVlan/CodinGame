@@ -36,6 +36,7 @@ Test.Run(expected => {
 #endif
 
 record GhostState(List<List<Point>> Loops, List<char> Targets) : IState<GhostState> {
+    public string TargetInfo { get; } = string.Join('-', Targets);
     public string Steps { get; private set; } = string.Empty;
     public string Info { get; set; } = string.Empty;
     public int Turns => Loops.Count == 0 ? 0 : Loops.First().Count;
@@ -628,7 +629,8 @@ class BeamSearch<T>(IGame<T> game) where T : IState<T>, IEquatable<T> {
             var nextLevel = new PriorityQueue<T, int>();
             visited.Clear();
             foreach (var current in currentLevel) {
-                Debug.Log($"{current.Steps} ({current.Info}) (level {level})", level, group: LogGroups.SEARCH);
+                Debug.Log($"{current.Steps} ({current.Info}) (level {level}) ({current.TargetInfo})", level,
+                        group: LogGroups.SEARCH);
                 Debug.Log(current, group: LogGroups.SEARCH);
                 if (game.HasReachedEnd(current)) {
                     if (best == null || current.IsBetterThan(best)) {
@@ -663,6 +665,7 @@ interface IGame<TState> {
 }
 
 interface IState<in T> where T : IState<T> {
+    public string TargetInfo { get; }
     public string Steps { get; }
     public string Info { get; }
     bool IsBetterThan(T other);
