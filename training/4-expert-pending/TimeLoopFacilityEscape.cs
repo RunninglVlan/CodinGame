@@ -641,6 +641,9 @@ class BeamSearch<T>(IGame<T> game) where T : IState<T>, IEquatable<T> {
                 }
                 currentLevel.Add(state);
             }
+            if (currentLevel.Count == 0) {
+                break;
+            }
         }
         return best;
     }
