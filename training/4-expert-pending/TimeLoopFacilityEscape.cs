@@ -85,7 +85,7 @@ record GhostState(List<List<Point>> Loops, List<char> Targets) : IState<GhostSta
                     continue;
                 }
                 Perf.Stop("IsBetterThan");
-                return string.Compare(actions[i], otherActions[i], StringComparison.Ordinal) > 0;
+                return string.CompareOrdinal(actions[i], otherActions[i]) > 0;
             }
             Perf.Stop("IsBetterThan");
             return false;
