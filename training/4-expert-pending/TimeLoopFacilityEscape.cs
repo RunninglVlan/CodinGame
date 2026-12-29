@@ -39,6 +39,7 @@ record GhostState(List<List<Point>> Loops, List<char> Targets) : IState<GhostSta
     public string Steps { get; private set; } = string.Empty;
     public string Info { get; set; } = string.Empty;
     public int Turns => Loops.Count == 0 ? 0 : Loops.First().Count;
+    public int Cost => Turns * Loops.Count;
 
     public GhostState Copy() {
         return new GhostState([.. Loops.Select(it => it.ToList())], [.. Targets]) {
@@ -130,8 +131,9 @@ record GhostState(List<List<Point>> Loops, List<char> Targets) : IState<GhostSta
 
 class Facility : IGame<GhostState> {
     static readonly Point[] DIRECTION_PRIORITY = [Screen.UP, Screen.RIGHT, Screen.LEFT, Screen.DOWN];
+    const int BEAM = 70;
 
-    readonly StateSearch<GhostState> stateSearch;
+    readonly BeamSearch<GhostState> stateSearch;
 
     readonly int width, height;
     readonly int maxLoops;
@@ -146,7 +148,7 @@ class Facility : IGame<GhostState> {
     readonly Dictionary<char, List<List<Node>>> pathsToTargets = [];
 
     public Facility(int width, int height, int maxLoops) {
-        stateSearch = new(this, maxLoops * 2 + 1);
+        stateSearch = new(this);
         this.width = width;
         this.height = height;
         this.maxLoops = maxLoops;
@@ -198,7 +200,7 @@ class Facility : IGame<GhostState> {
     public GhostState ReachExit() {
         var startState = new GhostState([], []);
         startState.AddTarget(grid[exit]);
-        return stateSearch.FindBest(startState)!;
+        return stateSearch.FindBest(startState, maxLoops * 2 + 1, BEAM)!;
     }
 
     bool AddLoop(GhostState state, List<Point> loop) {
@@ -305,7 +307,7 @@ class Facility : IGame<GhostState> {
                 .OrderBy(it => Array.IndexOf(DIRECTION_PRIORITY, it - current));
     }
 
-    IEnumerable<GhostState> IGame<GhostState>.Next(GhostState current, int depth) {
+    IEnumerable<(GhostState, int cost)> IGame<GhostState>.Next(GhostState current, int depth) {
         if (current.Loops.Count == maxLoops) {
             yield break;
         }
@@ -318,14 +320,14 @@ class Facility : IGame<GhostState> {
                 continue;
             }
             found.Info = "found";
-            yield return found;
+            yield return (found, found.Cost);
             foundTarget = true;
             Perf.Start("FindTargetAndCombine");
             var foundAndCombined = FindTargetAndCombine(current, i, depth);
             Perf.Stop("FindTargetAndCombine");
             if (foundAndCombined != null) {
                 foundAndCombined.Info = "foundAndCombined";
-                yield return foundAndCombined;
+                yield return (foundAndCombined, foundAndCombined.Cost);
             }
         }
         if (foundTarget && depth > 0) {
@@ -345,7 +347,7 @@ class Facility : IGame<GhostState> {
                     pathState.AddTarget(Cell.ToSwitch(door));
                 }
                 pathState.Info = $"path to {unreachableTarget}";
-                yield return pathState;
+                yield return (pathState, pathState.Cost);
             }
         }
     }
@@ -611,49 +613,33 @@ static class Pathfinding<T> where T : IEquatable<T> {
     }
 }
 
-class StateSearch<T>(IGame<T> game, int depthMax) where T : IState<T>, IEquatable<T> {
+class BeamSearch<T>(IGame<T> game) where T : IState<T>, IEquatable<T> {
     readonly HashSet<T> visited = [];
 
-    /// DFS
-    public T? FindBest(T start) {
-        visited.Clear();
-        visited.Add(start);
-        return FindBest(start, 0);
-    }
-
-    T? lastBest;
-
-    T? FindBest(T current, int depth) {
-        if (game.HasReachedEnd(current)) {
-            return current;
-        }
-        if (depth > depthMax) {
-            return default;
-        }
+    /// Returns the cheapest state at the final level if it exists
+    public T? FindBest(T start, int levels, int beamWidth = 10) {
         T? best = default;
-        foreach (var next in game.Next(current, depth)) {
-            Perf.Start("visited");
-            if (!visited.Add(next)) {
-                Perf.Stop("visited");
-                continue;
-            }
-            Perf.Stop("visited");
-            Debug.Log($"next: {next.Steps} ({next.Info}) (depth {depth})", depth, group: LogGroups.SEARCH);
-            Debug.Log(next, group: LogGroups.SEARCH);
-            Test.Step();
-            var nextBest = FindBest(next, depth + 1);
-            if (nextBest == null) {
-                continue;
-            }
-            if (best == null || nextBest.IsBetterThan(best)) {
-                best = nextBest;
-                Debug.Log($"best: {best.Steps} (depth {depth})", depth, group: LogGroups.SEARCH,
-                        color: ConsoleColor.Blue);
-                if (!best.Equals(lastBest)) {
-                    Debug.Log("new best:", depth + 1, group: LogGroups.SEARCH, color: ConsoleColor.Blue);
-                    Debug.Log(best, group: LogGroups.SEARCH, color: ConsoleColor.Blue);
-                    lastBest = best;
+        var currentLevel = new List<T> { start };
+        for (var level = 0; level < levels; level++) {
+            var nextLevel = new PriorityQueue<T, int>();
+            visited.Clear();
+            foreach (var current in currentLevel) {
+                if (game.HasReachedEnd(current)) {
+                    if (best == null || current.IsBetterThan(best)) {
+                        best = current;
+                    }
+                    continue;
                 }
+                foreach ((var next, int cost) in game.Next(current, level)) {
+                    nextLevel.Enqueue(next, cost);
+                }
+            }
+            currentLevel.Clear();
+            while (nextLevel.TryDequeue(out var state, out _) && currentLevel.Count < beamWidth) {
+                if (!visited.Add(state)) {
+                    continue;
+                }
+                currentLevel.Add(state);
             }
         }
         return best;
@@ -661,7 +647,7 @@ class StateSearch<T>(IGame<T> game, int depthMax) where T : IState<T>, IEquatabl
 }
 
 interface IGame<TState> {
-    IEnumerable<TState> Next(TState current, int depth);
+    IEnumerable<(TState, int cost)> Next(TState current, int level);
     bool HasReachedEnd(TState state);
 }
 
