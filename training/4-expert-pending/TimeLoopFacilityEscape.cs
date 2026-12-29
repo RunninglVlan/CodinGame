@@ -11,8 +11,8 @@ Test.StepEnabled = false;
 Debug.Enabled = false;
 Debug.GroupMask = LogGroups.SEARCH;
 Debug.Forward = (line, tab, color) => Test.Log(line, tab, color: color);
-// Test.From = "35 The Labyrinth Sprint";
-Test.Until = "43 The Switchboard";
+Test.From = "43 The Switchboard";
+// Test.Until = "43 The Switchboard";
 Test.Run(expected => {
 #endif
     // Navigate through a facility to reach the extraction point by coordinating robot actions across multiple time loops
