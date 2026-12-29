@@ -624,9 +624,12 @@ class BeamSearch<T>(IGame<T> game) where T : IState<T>, IEquatable<T> {
             var nextLevel = new PriorityQueue<T, int>();
             visited.Clear();
             foreach (var current in currentLevel) {
+                Debug.Log($"{current.Steps} ({current.Info}) (level {level})", level, group: LogGroups.SEARCH);
+                Debug.Log(current, group: LogGroups.SEARCH);
                 if (game.HasReachedEnd(current)) {
                     if (best == null || current.IsBetterThan(best)) {
                         best = current;
+                        Debug.Log("best", level + 1, group: LogGroups.SEARCH, color: ConsoleColor.Blue);
                     }
                     continue;
                 }
