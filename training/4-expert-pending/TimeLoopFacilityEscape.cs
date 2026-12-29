@@ -83,11 +83,11 @@ record GhostState(List<List<Point>> Loops, List<char> Targets) : IState<GhostSta
                 return loops < 0;
             }
             for (var i = 0; i < actions.Count; i++) {
-                if (actions[i] == otherActions[i]) {
-                    continue;
+                int actionResult = string.CompareOrdinal(actions[i], otherActions[i]);
+                if (actionResult != 0) {
+                    Perf.Stop("IsBetterThan");
+                    return actionResult > 0;
                 }
-                Perf.Stop("IsBetterThan");
-                return string.CompareOrdinal(actions[i], otherActions[i]) > 0;
             }
             Perf.Stop("IsBetterThan");
             return false;
