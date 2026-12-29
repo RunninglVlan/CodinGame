@@ -41,6 +41,7 @@ record GhostState(List<List<Point>> Loops, List<char> Targets) : IState<GhostSta
     public string Info { get; set; } = string.Empty;
     public int Turns => Loops.Count == 0 ? 0 : Loops.First().Count;
     public (int, int) Cost => (Turns, Loops.Count);
+    List<string> CachedActions => field ??= [.. Loops.Select(Actions)];
 
     public GhostState Copy() {
         return new GhostState([.. Loops.Select(it => it.ToList())], [.. Targets]) {
@@ -61,8 +62,6 @@ record GhostState(List<List<Point>> Loops, List<char> Targets) : IState<GhostSta
 
     bool IState<GhostState>.IsBetterThan(GhostState other) {
         Perf.Start("IsBetterThan");
-        var actions = Actions();
-        var otherActions = other.Actions();
         Debug.Log($"is this: ({Steps})", 1, group: LogGroups.GHOST_STATE);
         Debug.Log(this, group: LogGroups.GHOST_STATE);
         Debug.Log($"better than other: ({other.Steps})", 1, group: LogGroups.GHOST_STATE);
@@ -82,8 +81,8 @@ record GhostState(List<List<Point>> Loops, List<char> Targets) : IState<GhostSta
                 Perf.Stop("IsBetterThan");
                 return loops < 0;
             }
-            for (var i = 0; i < actions.Count; i++) {
-                int actionResult = string.CompareOrdinal(actions[i], otherActions[i]);
+            for (var i = 0; i < CachedActions.Count; i++) {
+                int actionResult = string.CompareOrdinal(CachedActions[i], other.CachedActions[i]);
                 if (actionResult != 0) {
                     Perf.Stop("IsBetterThan");
                     return actionResult > 0;
@@ -93,8 +92,6 @@ record GhostState(List<List<Point>> Loops, List<char> Targets) : IState<GhostSta
             return false;
         }
     }
-
-    List<string> Actions() => [.. Loops.Select(Actions)];
 
     public static string Actions(List<Point> loop) {
         var actions = loop.Skip(1).Zip(loop, (point, previous) => point - previous).Select(Screen.ToChar);
