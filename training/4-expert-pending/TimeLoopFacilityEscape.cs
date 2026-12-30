@@ -36,7 +36,7 @@ Test.Run(expected => {
 #endif
 
 record GhostState(List<List<Point>> Loops, List<char> Targets) : IState<GhostState> {
-    public string TargetInfo { get; } = string.Join('-', Targets);
+    public string TargetInfo { get; } = string.Join('+', Targets);
     public string Steps { get; private set; } = string.Empty;
     public string Info { get; set; } = string.Empty;
     public int Turns => Loops.Count == 0 ? 0 : Loops.First().Count;
