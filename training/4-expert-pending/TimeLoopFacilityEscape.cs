@@ -26,10 +26,10 @@ Test.Run(expected => {
     facility.BuildConnections();
     var actions = facility.ReachExit();
 #if DEBUG
+    foreach (string report in Perf.Report()) {
+        Test.Log(report, color: ConsoleColor.Magenta);
+    }
     Assert.ActualEqualsExpected(actions, expected());
-    // foreach (string report in Perf.Report()) {
-    //     Test.Log(report, color: ConsoleColor.Magenta);
-    // }
 });
 #else
     Console.WriteLine(actions);
