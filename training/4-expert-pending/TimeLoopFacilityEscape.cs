@@ -11,8 +11,8 @@ Debug.Enabled = false;
 // Test.StepEnabled = false;
 Debug.GroupMask = LogGroups.SEARCH | LogGroups.BEST;
 Debug.Forward = (line, tab, color) => Test.Log(line, tab, color: color);
-// Test.From = "43 The Switchboard";
-Test.Until = "43 The Switchboard";
+Test.From = "43 The Switchboard";
+// Test.Until = "43 The Switchboard";
 // Assert.Throw = false;
 Test.Run(expected => {
 #endif
@@ -42,9 +42,9 @@ record GhostState(List<List<Point>> Loops, List<char> Targets) : IState<GhostSta
     public string Steps { get; private set; } = string.Empty;
     public string Info { get; set; } = string.Empty;
     public int Turns => Loops.Count == 0 ? 0 : Loops.First().Count;
-    public (int, int, ActionOrder) Cost => (Turns, Loops.Count, new ActionOrder(this));
+    public (int, int) Cost => (Turns, Loops.Count);
     List<string>? cachedActions;
-    public List<string> CachedActions => cachedActions ??= [.. Loops.Select(Actions)];
+    List<string> CachedActions => cachedActions ??= [.. Loops.Select(Actions)];
 
     public GhostState Copy() {
         return new GhostState([.. Loops.Select(it => it.ToList())], [.. Targets]) {
@@ -69,9 +69,31 @@ record GhostState(List<List<Point>> Loops, List<char> Targets) : IState<GhostSta
         Debug.Log(this, group: LogGroups.GHOST_STATE);
         Debug.Log($"better than other: ({other.Steps})", 1, group: LogGroups.GHOST_STATE);
         Debug.Log(other, group: LogGroups.GHOST_STATE);
-        bool result = Cost.CompareTo(other.Cost) < 0;
+        bool result = Result();
         Debug.Log($"result: {result}", 1, group: LogGroups.GHOST_STATE);
         return result;
+
+        bool Result() {
+            int turns = Turns.CompareTo(other.Turns);
+            if (turns != 0) {
+                Perf.End("IsBetterThan");
+                return turns < 0;
+            }
+            int loops = Loops.Count.CompareTo(other.Loops.Count);
+            if (loops != 0) {
+                Perf.End("IsBetterThan");
+                return loops < 0;
+            }
+            for (var i = 0; i < CachedActions.Count; i++) {
+                int actionResult = string.CompareOrdinal(CachedActions[i], other.CachedActions[i]);
+                if (actionResult != 0) {
+                    Perf.End("IsBetterThan");
+                    return actionResult > 0;
+                }
+            }
+            Perf.End("IsBetterThan");
+            return false;
+        }
     }
 
     public static string Actions(List<Point> loop) {
@@ -109,26 +131,11 @@ record GhostState(List<List<Point>> Loops, List<char> Targets) : IState<GhostSta
     }
 }
 
-readonly record struct ActionOrder(GhostState State) : IComparable<ActionOrder> {
-    [SuppressMessage("ReSharper", "LoopCanBeConvertedToQuery")]
-    public int CompareTo(ActionOrder other) {
-        var actions = State.CachedActions;
-        var otherActions = other.State.CachedActions;
-        for (var i = 0; i < actions.Count; i++) {
-            int result = string.CompareOrdinal(otherActions[i], actions[i]);
-            if (result != 0) {
-                return result;
-            }
-        }
-        return 0;
-    }
-}
-
-class Facility : IGame<GhostState, (int, int, ActionOrder)> {
+class Facility : IGame<GhostState, (int, int)> {
     static readonly Point[] DIRECTION_PRIORITY = [Screen.UP, Screen.RIGHT, Screen.LEFT, Screen.DOWN];
-    const int BEAM_WIDTH = 2_870; // 100_000 didn't work for #43
+    const int BEAM_WIDTH = 180; // 100_000 didn't work for #43
 
-    readonly BeamSearch<GhostState, (int, int, ActionOrder)> stateSearch;
+    readonly BeamSearch<GhostState, (int, int)> stateSearch;
 
     readonly int width, height;
     readonly int maxLoops;
@@ -302,7 +309,7 @@ class Facility : IGame<GhostState, (int, int, ActionOrder)> {
                 .OrderBy(it => Array.IndexOf(DIRECTION_PRIORITY, it - current));
     }
 
-    public IEnumerable<(GhostState, (int, int, ActionOrder) cost)> Next(GhostState current, int depth) {
+    public IEnumerable<(GhostState, (int, int) cost)> Next(GhostState current, int depth) {
         if (current.Loops.Count == maxLoops) {
             yield break;
         }
@@ -341,11 +348,11 @@ class Facility : IGame<GhostState, (int, int, ActionOrder)> {
                 continue;
             }
             Perf.Begin("PathTo.Permutations");
-            foreach (var door in /*Permutations(*/doors/*)*/) {
+            foreach (var doorOrders in Permutations(doors)) {
                 var pathState = current.Copy();
-                // foreach (char door in doorOrders) {
+                foreach (char door in doorOrders) {
                     pathState.AddTarget(Cell.ToSwitch(door));
-                // }
+                }
                 pathState.Info = $"path to {unreachableTarget}";
                 yield return (pathState, pathState.Cost);
             }
@@ -459,11 +466,8 @@ class Facility : IGame<GhostState, (int, int, ActionOrder)> {
         }
         Debug.Log($"can't find {target}, paths that lead there (depth {depth}):", depth + 1, group: LogGroups.PATHS_TO);
         Perf.Begin("PathsTo.Shortest");
-        var shortest = Pathfinding<Node>.Shortest(graph[Cell.START], graph[target], NextNode);
+        var shortest = Pathfinding<Node>.Shortest(graph[Cell.START], graph[target], NextNode)!;
         Perf.End("PathsTo.Shortest");
-        if (shortest == null) {
-            return [];
-        }
         Perf.Begin("PathsTo.All");
         var pathsToTarget = Pathfinding<Node>.All(graph[Cell.START], graph[target], NextNode, shortest.Count + 1)
                 .ToList();
