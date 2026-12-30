@@ -36,13 +36,15 @@ Test.Run(expected => {
     Console.WriteLine(actions);
 #endif
 
+[SuppressMessage("ReSharper", "ReplaceWithFieldKeyword")]
 record GhostState(List<List<Point>> Loops, List<char> Targets) : IState<GhostState> {
     public string TargetInfo { get; } = string.Join('+', Targets);
     public string Steps { get; private set; } = string.Empty;
     public string Info { get; set; } = string.Empty;
     public int Turns => Loops.Count == 0 ? 0 : Loops.First().Count;
     public (int, int) Cost => (Turns, Loops.Count);
-    List<string> CachedActions => field ??= [.. Loops.Select(Actions)];
+    List<string>? cachedActions;
+    List<string> CachedActions => cachedActions ??= [.. Loops.Select(Actions)];
 
     public GhostState Copy() {
         return new GhostState([.. Loops.Select(it => it.ToList())], [.. Targets]) {
