@@ -40,8 +40,8 @@ record GhostState(List<List<Point>> Loops, List<char> Targets) : IState<GhostSta
     public string Steps { get; private set; } = string.Empty;
     public string Info { get; set; } = string.Empty;
     public int Turns => Loops.Count == 0 ? 0 : Loops.First().Count;
-    public (int, int, ActionOrder) Cost => (Turns, Loops.Count, new ActionOrder(this));
-    public List<string> CachedActions => field ??= [.. Loops.Select(Actions)];
+    public (int, int) Cost => (Turns, Loops.Count);
+    List<string> CachedActions => field ??= [.. Loops.Select(Actions)];
 
     public GhostState Copy() {
         return new GhostState([.. Loops.Select(it => it.ToList())], [.. Targets]) {
@@ -66,9 +66,31 @@ record GhostState(List<List<Point>> Loops, List<char> Targets) : IState<GhostSta
         Debug.Log(this, group: LogGroups.GHOST_STATE);
         Debug.Log($"better than other: ({other.Steps})", 1, group: LogGroups.GHOST_STATE);
         Debug.Log(other, group: LogGroups.GHOST_STATE);
-        bool result = Cost.CompareTo(other.Cost) < 0;
+        bool result = Result();
         Debug.Log($"result: {result}", 1, group: LogGroups.GHOST_STATE);
         return result;
+
+        bool Result() {
+            int turns = Turns.CompareTo(other.Turns);
+            if (turns != 0) {
+                Perf.Stop("IsBetterThan");
+                return turns < 0;
+            }
+            int loops = Loops.Count.CompareTo(other.Loops.Count);
+            if (loops != 0) {
+                Perf.Stop("IsBetterThan");
+                return loops < 0;
+            }
+            for (var i = 0; i < CachedActions.Count; i++) {
+                int actionResult = string.CompareOrdinal(CachedActions[i], other.CachedActions[i]);
+                if (actionResult != 0) {
+                    Perf.Stop("IsBetterThan");
+                    return actionResult > 0;
+                }
+            }
+            Perf.Stop("IsBetterThan");
+            return false;
+        }
     }
 
     public static string Actions(List<Point> loop) {
@@ -106,26 +128,11 @@ record GhostState(List<List<Point>> Loops, List<char> Targets) : IState<GhostSta
     }
 }
 
-readonly record struct ActionOrder(GhostState State) : IComparable<ActionOrder> {
-    [SuppressMessage("ReSharper", "LoopCanBeConvertedToQuery")]
-    public int CompareTo(ActionOrder other) {
-        var actions = State.CachedActions;
-        var otherActions = other.State.CachedActions;
-        for (var i = 0; i < actions.Count; i++) {
-            int result = string.CompareOrdinal(otherActions[i], actions[i]);
-            if (result != 0) {
-                return result;
-            }
-        }
-        return 0;
-    }
-}
-
-class Facility : IGame<GhostState, (int, int, ActionOrder)> {
+class Facility : IGame<GhostState, (int, int)> {
     static readonly Point[] DIRECTION_PRIORITY = [Screen.UP, Screen.RIGHT, Screen.LEFT, Screen.DOWN];
-    const int BEAM_WIDTH = 170;
+    const int BEAM_WIDTH = 180;
 
-    readonly BeamSearch<GhostState, (int, int, ActionOrder)> stateSearch;
+    readonly BeamSearch<GhostState, (int, int)> stateSearch;
 
     readonly int width, height;
     readonly int maxLoops;
@@ -299,7 +306,7 @@ class Facility : IGame<GhostState, (int, int, ActionOrder)> {
                 .OrderBy(it => Array.IndexOf(DIRECTION_PRIORITY, it - current));
     }
 
-    public IEnumerable<(GhostState, (int, int, ActionOrder) cost)> Next(GhostState current, int depth) {
+    public IEnumerable<(GhostState, (int, int) cost)> Next(GhostState current, int depth) {
         if (current.Loops.Count == maxLoops) {
             yield break;
         }
