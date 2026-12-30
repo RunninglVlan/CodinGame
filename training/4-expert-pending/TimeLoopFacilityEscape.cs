@@ -11,8 +11,8 @@ Debug.Enabled = false;
 // Test.StepEnabled = false;
 Debug.GroupMask = LogGroups.SEARCH | LogGroups.BEST;
 Debug.Forward = (line, tab, color) => Test.Log(line, tab, color: color);
-Test.From = "43 The Switchboard";
-// Test.Until = "43 The Switchboard";
+// Test.From = "43 The Switchboard";
+Test.Until = "43 The Switchboard";
 // Assert.Throw = false;
 Test.Run(expected => {
 #endif
