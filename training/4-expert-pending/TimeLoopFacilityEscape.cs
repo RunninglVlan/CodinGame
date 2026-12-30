@@ -6,9 +6,9 @@ using System.IO;
 using System.Linq;
 using System.Text;
 
+Debug.Enabled = false;
 #if DEBUG
 // Test.StepEnabled = false;
-// Debug.Enabled = false;
 Debug.GroupMask = LogGroups.SEARCH | LogGroups.BEST;
 Debug.Forward = (line, tab, color) => Test.Log(line, tab, color: color);
 Test.From = "43 The Switchboard";
