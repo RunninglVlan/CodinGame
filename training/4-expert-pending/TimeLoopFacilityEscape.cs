@@ -133,7 +133,7 @@ record GhostState(List<List<Point>> Loops, List<char> Targets) : IState<GhostSta
 
 class Facility : IGame<GhostState, (int, int)> {
     static readonly Point[] DIRECTION_PRIORITY = [Screen.UP, Screen.RIGHT, Screen.LEFT, Screen.DOWN];
-    const int BEAM_WIDTH = 180; // 100_000 didn't work for #43
+    const int BEAM_WIDTH = 130; // 100_000 didn't work for #43
 
     readonly BeamSearch<GhostState, (int, int)> stateSearch;
 
@@ -347,16 +347,12 @@ class Facility : IGame<GhostState, (int, int)> {
             if (doors.Count == 0) {
                 continue;
             }
-            Perf.Begin("PathTo.Permutations");
-            foreach (var doorOrders in Permutations(doors)) {
-                var pathState = current.Copy();
-                foreach (char door in doorOrders) {
-                    pathState.AddTarget(Cell.ToSwitch(door));
-                }
-                pathState.Info = $"path to {unreachableTarget}";
-                yield return (pathState, pathState.Cost);
+            var pathState = current.Copy();
+            foreach (char door in doors) {
+                pathState.AddTarget(Cell.ToSwitch(door));
             }
-            Perf.End("PathTo.Permutations");
+            pathState.Info = $"path to {unreachableTarget}";
+            yield return (pathState, pathState.Cost);
         }
         Perf.End("PathTo");
     }
@@ -434,19 +430,6 @@ class Facility : IGame<GhostState, (int, int)> {
             }
             foreach (var loop in state.Loops) {
                 loop.RemoveAt(1);
-            }
-        }
-    }
-
-    static IEnumerable<List<T>> Permutations<T>(List<T> items) {
-        if (items.Count <= 1) {
-            yield return items;
-            yield break;
-        }
-        for (var i = 0; i < items.Count; i++) {
-            var rest = items.Where((_, index) => index != i).ToList();
-            foreach (var permutation in Permutations(rest)) {
-                yield return [.. permutation.Prepend(items[i])];
             }
         }
     }
