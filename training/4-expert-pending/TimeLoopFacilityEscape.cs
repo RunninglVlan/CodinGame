@@ -11,8 +11,8 @@ Debug.Enabled = false;
 // Test.StepEnabled = false;
 Debug.GroupMask = LogGroups.SEARCH | LogGroups.BEST;
 Debug.Forward = (line, tab, color) => Test.Log(line, tab, color: color);
-// Test.From = "43 The Switchboard";
-Test.Until = "43 The Switchboard";
+Test.From = "43 The Switchboard";
+Test.Until = "44 Validator 22";
 // Assert.Throw = false;
 Test.Run(expected => {
 #endif
@@ -133,7 +133,7 @@ record GhostState(List<List<Point>> Loops, List<char> Targets) : IState<GhostSta
 
 class Facility : IGame<GhostState, (int, int)> {
     static readonly Point[] DIRECTION_PRIORITY = [Screen.UP, Screen.RIGHT, Screen.LEFT, Screen.DOWN];
-    const int BEAM_WIDTH = 130; // 100_000 didn't work for #43
+    const int BEAM_WIDTH = 38_000;
 
     readonly BeamSearch<GhostState, (int, int)> stateSearch;
 
@@ -452,7 +452,7 @@ class Facility : IGame<GhostState, (int, int)> {
         var shortest = Pathfinding<Node>.Shortest(graph[Cell.START], graph[target], NextNode)!;
         Perf.End("PathsTo.Shortest");
         Perf.Begin("PathsTo.All");
-        var pathsToTarget = Pathfinding<Node>.All(graph[Cell.START], graph[target], NextNode, shortest.Count + 1)
+        var pathsToTarget = Pathfinding<Node>.All(graph[Cell.START], graph[target], NextNode, shortest.Count + 5)
                 .ToList();
         Perf.End("PathsTo.All");
         Perf.Begin("PathsTo.Processing");
