@@ -7,12 +7,13 @@ using System.Linq;
 using System.Text;
 
 #if DEBUG
-Test.StepEnabled = false;
+// Test.StepEnabled = false;
 // Debug.Enabled = false;
-Debug.GroupMask = LogGroups.BEST;
+Debug.GroupMask = LogGroups.SEARCH | LogGroups.BEST;
 Debug.Forward = (line, tab, color) => Test.Log(line, tab, color: color);
-// Test.From = "43 The Switchboard";
-Test.Until = "43 The Switchboard";
+Test.From = "43 The Switchboard";
+// Test.Until = "43 The Switchboard";
+// Assert.Throw = false;
 Test.Run(expected => {
 #endif
     // Navigate through a facility to reach the extraction point by coordinating robot actions across multiple time loops
@@ -130,7 +131,7 @@ record GhostState(List<List<Point>> Loops, List<char> Targets) : IState<GhostSta
 
 class Facility : IGame<GhostState, (int, int)> {
     static readonly Point[] DIRECTION_PRIORITY = [Screen.UP, Screen.RIGHT, Screen.LEFT, Screen.DOWN];
-    const int BEAM_WIDTH = 180;
+    const int BEAM_WIDTH = 180; // 100_000 didn't work for #43
 
     readonly BeamSearch<GhostState, (int, int)> stateSearch;
 
