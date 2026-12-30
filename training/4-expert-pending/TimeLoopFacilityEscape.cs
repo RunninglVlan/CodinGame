@@ -333,6 +333,7 @@ class Facility : IGame<GhostState, (int, int)> {
         if (foundTarget && depth > 0) {
             yield break;
         }
+        Perf.Begin("PathTo");
         var unlockedDoors = UnlockedDoors(current.Loops);
         char unreachableTarget = current.Targets.Last();
         foreach (var path in PathsTo(unreachableTarget, current, depth)) {
@@ -344,6 +345,7 @@ class Facility : IGame<GhostState, (int, int)> {
             if (doors.Count == 0) {
                 continue;
             }
+            Perf.Begin("PathTo.Permutations");
             foreach (var doorOrders in Permutations(doors)) {
                 var pathState = current.Copy();
                 foreach (char door in doorOrders) {
@@ -352,7 +354,9 @@ class Facility : IGame<GhostState, (int, int)> {
                 pathState.Info = $"path to {unreachableTarget}";
                 yield return (pathState, pathState.Cost);
             }
+            Perf.End("PathTo.Permutations");
         }
+        Perf.End("PathTo");
     }
 
     GhostState? FindTarget(GhostState state, int index, int depth) {
