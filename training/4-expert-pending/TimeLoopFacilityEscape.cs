@@ -62,7 +62,7 @@ record GhostState(List<List<Point>> Loops, List<char> Targets) : IState<GhostSta
     }
 
     bool IState<GhostState>.IsBetterThan(GhostState other) {
-        Perf.Start("IsBetterThan");
+        Perf.Begin("IsBetterThan");
         Debug.Log($"is this: ({Steps})", 1, group: LogGroups.GHOST_STATE);
         Debug.Log(this, group: LogGroups.GHOST_STATE);
         Debug.Log($"better than other: ({other.Steps})", 1, group: LogGroups.GHOST_STATE);
@@ -74,22 +74,22 @@ record GhostState(List<List<Point>> Loops, List<char> Targets) : IState<GhostSta
         bool Result() {
             int turns = Turns.CompareTo(other.Turns);
             if (turns != 0) {
-                Perf.Stop("IsBetterThan");
+                Perf.End("IsBetterThan");
                 return turns < 0;
             }
             int loops = Loops.Count.CompareTo(other.Loops.Count);
             if (loops != 0) {
-                Perf.Stop("IsBetterThan");
+                Perf.End("IsBetterThan");
                 return loops < 0;
             }
             for (var i = 0; i < CachedActions.Count; i++) {
                 int actionResult = string.CompareOrdinal(CachedActions[i], other.CachedActions[i]);
                 if (actionResult != 0) {
-                    Perf.Stop("IsBetterThan");
+                    Perf.End("IsBetterThan");
                     return actionResult > 0;
                 }
             }
-            Perf.Stop("IsBetterThan");
+            Perf.End("IsBetterThan");
             return false;
         }
     }
@@ -313,18 +313,18 @@ class Facility : IGame<GhostState, (int, int)> {
         }
         var foundTarget = false;
         for (int i = current.Targets.Count - 1; i >= 0; i--) {
-            Perf.Start("FindTarget");
+            Perf.Begin("FindTarget");
             var found = FindTarget(current, i, depth);
-            Perf.Stop("FindTarget");
+            Perf.End("FindTarget");
             if (found == null) {
                 continue;
             }
             found.Info = "found";
             yield return (found, found.Cost);
             foundTarget = true;
-            Perf.Start("FindTargetAndCombine");
+            Perf.Begin("FindTargetAndCombine");
             var foundAndCombined = FindTargetAndCombine(current, i, depth);
-            Perf.Stop("FindTargetAndCombine");
+            Perf.End("FindTargetAndCombine");
             if (foundAndCombined != null) {
                 foundAndCombined.Info = "foundAndCombined";
                 yield return (foundAndCombined, foundAndCombined.Cost);
@@ -358,16 +358,16 @@ class Facility : IGame<GhostState, (int, int)> {
     GhostState? FindTarget(GhostState state, int index, int depth) {
         char target = state.Targets[index];
         Debug.Log($"searching {target} (depth {depth})", depth);
-        Perf.Start("FindTarget.Path");
+        Perf.Begin("FindTarget.Path");
         var unlockedDoors = UnlockedDoors(state.Loops);
         var cacheKey = (string.Concat(unlockedDoors), target);
         if (!pathsFromStart.TryGetValue(cacheKey, out var loop)) {
-            Perf.Start("FindTarget.Shortest");
+            Perf.Begin("FindTarget.Shortest");
             loop = Pathfinding<Point>.Shortest(start, it => grid[it] == target, it => Next(it, unlockedDoors));
-            Perf.Stop("FindTarget.Shortest");
+            Perf.End("FindTarget.Shortest");
             pathsFromStart[cacheKey] = loop;
         }
-        Perf.Stop("FindTarget.Path");
+        Perf.End("FindTarget.Path");
         if (loop == null) {
             return null;
         }
@@ -387,16 +387,16 @@ class Facility : IGame<GhostState, (int, int)> {
         }
         var source = state.Loops.Last().Last();
         char target = state.Targets[index];
-        Perf.Start("FindTargetAndCombine.Path");
+        Perf.Begin("FindTargetAndCombine.Path");
         var unlockedDoors = UnlockedDoors(state.Loops.SkipLast(1));
         var cacheKey = (source, string.Concat(unlockedDoors), target);
         if (!pathsFromSource.TryGetValue(cacheKey, out var loop)) {
-            Perf.Start("FindTargetAndCombine.Shortest");
+            Perf.Begin("FindTargetAndCombine.Shortest");
             loop = Pathfinding<Point>.Shortest(source, it => grid[it] == target, it => Next(it, unlockedDoors))!;
-            Perf.Stop("FindTargetAndCombine.Shortest");
+            Perf.End("FindTargetAndCombine.Shortest");
             pathsFromSource[cacheKey] = loop;
         }
-        Perf.Stop("FindTargetAndCombine.Path");
+        Perf.End("FindTargetAndCombine.Path");
         if (loop == null || loop.Any(it => grid[it] == Cell.ToDoor(grid[source]))) {
             return null;
         }
@@ -459,14 +459,14 @@ class Facility : IGame<GhostState, (int, int)> {
             return paths;
         }
         Debug.Log($"can't find {target}, paths that lead there (depth {depth}):", depth + 1, group: LogGroups.PATHS_TO);
-        Perf.Start("PathsTo.Shortest");
+        Perf.Begin("PathsTo.Shortest");
         var shortest = Pathfinding<Node>.Shortest(graph[Cell.START], graph[target], NextNode)!;
-        Perf.Stop("PathsTo.Shortest");
-        Perf.Start("PathsTo.All");
+        Perf.End("PathsTo.Shortest");
+        Perf.Begin("PathsTo.All");
         var pathsToTarget = Pathfinding<Node>.All(graph[Cell.START], graph[target], NextNode, shortest.Count + 1)
                 .ToList();
-        Perf.Stop("PathsTo.All");
-        Perf.Start("PathsTo.Processing");
+        Perf.End("PathsTo.All");
+        Perf.Begin("PathsTo.Processing");
         List<List<Node>> allPaths = [.. pathsToTarget.OrderBy(it => it.Count)];
         pathsToTarget = [.. allPaths];
         for (var i = 0; i < pathsToTarget.Count; i++) {
@@ -491,7 +491,7 @@ class Facility : IGame<GhostState, (int, int)> {
                 break;
             }
         }
-        Perf.Stop("PathsTo.Processing");
+        Perf.End("PathsTo.Processing");
         foreach (var path in pathsToTarget.Select(path => path.Select(it => grid[it.Point]))) {
             Debug.Log(string.Join('-', path), depth + 2, group: LogGroups.PATHS_TO);
         }
@@ -822,13 +822,13 @@ static class Assert {
 static class Perf {
     static readonly Dictionary<string, (long start, long ticks, long calls)> blocks = [];
 
-    public static void Start(string block) {
+    public static void Begin(string block) {
         var value = blocks.GetValueOrDefault(block);
         value.start = Stopwatch.GetTimestamp();
         blocks[block] = value;
     }
 
-    public static void Stop(string block) {
+    public static void End(string block) {
         var value = blocks.GetValueOrDefault(block);
         value.ticks += Stopwatch.GetTimestamp() - value.start;
         value.calls++;
