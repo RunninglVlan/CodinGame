@@ -835,7 +835,7 @@ static class Perf {
     }
 
     public static void End(string block) {
-        var value = blocks.GetValueOrDefault(block);
+        var value = blocks[block];
         value.ticks += Stopwatch.GetTimestamp() - value.start;
         value.calls++;
         blocks[block] = value;
